@@ -26,6 +26,7 @@ import re
 
 from app.modules.export.adapters import from_universal_mission
 from app.modules.export.factory import get_exporter
+from app.modules.export.m2d import M2D_UMM_PAYLOAD_KEY
 
 _STATUS_READY = "READY"
 _STATUS_WARNING = "WARNING"
@@ -44,6 +45,8 @@ def check_mission_readiness(mission, fmt: str) -> dict:
     """Return the readiness diagnostic for one exporter as a JSON-ready dict."""
     exporter = get_exporter(fmt)
     export_data = from_universal_mission(mission)
+    if getattr(exporter, "extension", "") == ".m2d":
+        export_data.options[M2D_UMM_PAYLOAD_KEY] = mission.model_dump(mode="json")
     validation = exporter.validate(export_data)
     warnings = exporter.get_warnings(export_data)
 

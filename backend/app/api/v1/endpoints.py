@@ -12,6 +12,7 @@ from app.models.schemas import Camera, Drone, Mission, Project, User
 from app.modules.corridor import compute_corridor
 from app.modules.corridor.parsers import load_centerline
 from app.modules.export.adapters import from_universal_mission
+from app.modules.export.m2d import M2D_UMM_PAYLOAD_KEY
 from app.modules.export.readiness import check_mission_readiness
 from app.modules.mission import UniversalMissionValidator, build_universal_mission, parse_mission_blob, to_legacy_dict
 from app.modules.planning.engine import compute_grid, compute_gsd
@@ -683,6 +684,12 @@ def export_umm(fmt: str, req: ExportUmmRequest):
         merged = dict(export_data.options or {})
         merged.update(req.options)
         export_data.options = merged
+
+    # The .m2d exporter wraps the canonical UMM payload verbatim (versioning,
+    # checksum, provenance) — it needs the raw payload, not the flattened
+    # MissionExportData, so we inject it here before export/validate.
+    if getattr(exporter, "extension", "") == ".m2d":
+        export_data.options[M2D_UMM_PAYLOAD_KEY] = mission.model_dump(mode="json")
 
     validation = exporter.validate(export_data)
     if not validation.valid:

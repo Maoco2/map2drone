@@ -23,6 +23,7 @@ from .kml import KmlExporter
 from .kmz import KmzExporter
 from .litchi import LitchiExporter
 from .litchi_lchm import LchmExporter
+from .m2d import M2dExporter
 from .mavlink import MavlinkBinaryExporter, MavlinkExporter
 from .mission_planner import MissionPlannerExporter
 from .models import Action, CameraInfo, DroneInfo, ExportWaypoint, HomePoint, MissionExportData
@@ -40,6 +41,7 @@ register("kml", KmlExporter)
 register("kmz", KmzExporter)
 register("geojson", GeoJsonExporter)
 register("gpx", GpxExporter)
+register("m2d", M2dExporter)
 
 __all__ = [
     "register",
@@ -65,4 +67,5 @@ __all__ = [
     "DroneInfo",
     "CameraInfo",
     "Action",
+    "M2dExporter",
 ]
