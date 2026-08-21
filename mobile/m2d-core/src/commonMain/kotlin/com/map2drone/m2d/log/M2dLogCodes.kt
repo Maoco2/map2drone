@@ -18,6 +18,9 @@ object M2dLogCodes {
     const val TAG_SAFETY_RESERVED = 0x07
     const val TAG_RTK_RESERVED = 0x08
 
+    /** Aircraft platform metadata (Fase 13B, additive). */
+    const val TAG_PLATFORM = 0x09
+
     const val CMD_GOTO = 0x01
     const val CMD_SET_SPEED = 0x02
     const val CMD_SET_HEADING = 0x03

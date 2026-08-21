@@ -133,9 +133,7 @@ private fun Header(state: FlightUiState, onOpenMission: () -> Unit, onBack: () -
                 Text(
                     "MAP2DRONE FLIGHT",
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
                     if (state.missionLoaded) {

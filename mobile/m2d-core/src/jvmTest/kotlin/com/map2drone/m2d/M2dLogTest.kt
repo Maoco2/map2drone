@@ -10,6 +10,7 @@ import com.map2drone.m2d.log.M2dLogReader
 import com.map2drone.m2d.log.M2dLogWriter
 import com.map2drone.m2d.log.FlightRecord
 import com.map2drone.m2d.log.M2dLogResult
+import com.map2drone.m2d.log.PlatformMetadata
 import com.map2drone.m2d.mission.MissionPhase
 import com.map2drone.m2d.rtk.RtkSnapshot
 import com.map2drone.m2d.rtk.RtkStatus
@@ -66,6 +67,38 @@ class M2dLogTest {
         assertTrue((log.records[2] as FlightRecord.Photo).success)
         assertEquals(M2dLogCodes.CMD_GOTO, (log.records[4] as FlightRecord.Command).code)
         assertEquals("warning: low battery", (log.records[5] as FlightRecord.Event).message)
+    }
+
+    @Test
+    fun writeAndReadPlatformRecord() {
+        val writer = M2dLogWriter(sessionId(), lineageId(), missionVersion = 1, payloadSha256 = sha(), startedAtMs = 1000, samplePeriodMs = 250)
+        writer.writePlatform(PlatformMetadata(generation = "MSDK V4", model = "MAVIC_AIR_2S", firmwareVersion = "04.18.00.18"), 0)
+        writer.writeTelemetry(telemetry(), 250)
+
+        val bytes = writer.finish()
+        val result = M2dLogReader.read(bytes)
+        assertIs<M2dLogResult.Success>(result)
+        val log = result.log
+
+        assertEquals(2, log.recordCount)
+        val platform = log.records[0] as FlightRecord.Platform
+        assertEquals("MSDK V4", platform.generation)
+        assertEquals("MAVIC_AIR_2S", platform.model)
+        assertEquals("04.18.00.18", platform.firmwareVersion)
+        assertEquals(0, platform.dtMs)
+    }
+
+    @Test
+    fun platformRecordWithNullsRoundTrips() {
+        val writer = M2dLogWriter(sessionId(), lineageId(), 1, sha(), 1000, 250)
+        writer.writePlatform(PlatformMetadata(generation = "MSDK V4"), 0)
+        val bytes = writer.finish()
+        val result = M2dLogReader.read(bytes)
+        assertIs<M2dLogResult.Success>(result)
+        val platform = result.log.records[0] as FlightRecord.Platform
+        assertEquals("MSDK V4", platform.generation)
+        assertEquals(null, platform.model)
+        assertEquals(null, platform.firmwareVersion)
     }
 
     @Test

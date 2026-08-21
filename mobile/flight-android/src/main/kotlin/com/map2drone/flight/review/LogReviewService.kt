@@ -56,6 +56,12 @@ object LogReviewService {
         )
         is FlightRecord.Command -> LogTimelineItem(dtMs, "Command", commandName(code) + if (success) "" else " (rejected)")
         is FlightRecord.Event -> LogTimelineItem(dtMs, "Event", message)
+        is FlightRecord.Platform -> LogTimelineItem(
+            dtMs,
+            "Platform",
+            "generation=$generation" + (model?.let { ", model=$it" } ?: "") +
+                (firmwareVersion?.let { ", firmware=$it" } ?: ""),
+        )
         is FlightRecord.Telemetry -> null
     }
 

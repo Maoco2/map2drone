@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- MSDK V4 requires these capabilities beyond what the SDK AAR declares. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
+    <application android:name=".DjiApplication">
+        <uses-library
+            android:name="com.android.future.usb.accessory"
+            android:required="false" />
+
+        <!--
+            MSDK V4's bundled HTTP client (dji.thirdparty.afinal.FinalHttp)
+            references org.apache.http.* classes that Android 9+ removed from
+            the boot classpath. Declared explicitly: AGP 8.5.2's
+            useLibrary("org.apache.http.legacy") does NOT inject this element
+            into the merged manifest, so the runtime classloader would not see
+            /system/framework/org.apache.http.legacy.jar without it.
+        -->
+        <uses-library
+            android:name="org.apache.http.legacy"
+            android:required="false" />
+
+        <!--
+            DJI application registration key. Injected from local.properties
+            (DJI_API_KEY, gitignored) via manifestPlaceholders. An empty value
+            fails registration gracefully -> REGISTRATION_REQUIRED in the
+            DJI CONNECTION TEST screen, without crashing.
+        -->
+        <meta-data
+            android:name="com.dji.sdk.API_KEY"
+            android:value="${DJI_API_KEY}" />
+    </application>
+
+</manifest>

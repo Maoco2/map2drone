@@ -40,6 +40,15 @@ sealed interface FlightRecord {
     data class Event(val code: Int, val message: String, override val dtMs: Long) : FlightRecord {
         override val tag: Int = M2dLogCodes.TAG_EVENT
     }
+
+    data class Platform(
+        val generation: String,
+        val model: String?,
+        val firmwareVersion: String?,
+        override val dtMs: Long,
+    ) : FlightRecord {
+        override val tag: Int = M2dLogCodes.TAG_PLATFORM
+    }
 }
 
 /** A fully validated flight log (header + records + footer). */
@@ -171,6 +180,12 @@ object M2dLogReader {
                 val message = reader.readBytes(reader.remaining.coerceAtMost(payloadEnd - reader.position))
                     .decodeToString()
                 FlightRecord.Event(code, message, dtMs)
+            }
+            M2dLogCodes.TAG_PLATFORM -> {
+                val generation = reader.readCString()
+                val model = reader.readCString()
+                val firmware = reader.readCString()
+                FlightRecord.Platform(generation, model.ifEmpty { null }, firmware.ifEmpty { null }, dtMs)
             }
             M2dLogCodes.TAG_SAFETY_RESERVED, M2dLogCodes.TAG_RTK_RESERVED -> {
                 reader.readBytes(length - 4)

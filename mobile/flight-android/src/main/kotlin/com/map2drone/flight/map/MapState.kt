@@ -34,6 +34,16 @@ data class MapState(
     }
 }
 
+/** Fase 14E — the fit projection over every point the map renders. */
+fun MapState.fitProjection(): MapProjection {
+    val all = buildList {
+        addAll(waypoints)
+        home?.let { add(it) }
+        currentPosition?.let { add(it) }
+    }
+    return MapProjection.fit(all)
+}
+
 /**
  * Equirectangular projection of lat/lon into a normalized [0..1]x[0..1] space
  * fitted to the mission bounds (display only).

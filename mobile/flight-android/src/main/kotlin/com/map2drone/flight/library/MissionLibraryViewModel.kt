@@ -2,16 +2,18 @@ package com.map2drone.flight.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** State of the Mission Library screen. */
 data class LibraryUiState(
-    val missions: List<LibraryEntry> = emptyList(),
-    val recents: List<LibraryEntry> = emptyList(),
+    val missions: List<MissionSummary> = emptyList(),
+    val recents: List<MissionSummary> = emptyList(),
     val importing: Boolean = false,
     val importError: String? = null,
 )
@@ -24,7 +26,21 @@ class MissionLibraryViewModel(
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
 
     fun refresh() {
-        _state.update { it.copy(missions = library.list(), recents = library.recent()) }
+        viewModelScope.launch {
+            val summaries = withContext(Dispatchers.Default) {
+                library.list().map { entry ->
+                    buildMissionSummary(entry, library.readMissionRaw(entry.id).getOrNull())
+                }
+            }
+            _state.update {
+                it.copy(
+                    missions = summaries,
+                    recents = summaries
+                        .sortedByDescending { s -> s.entry.lastOpenedAtEpochMs ?: s.entry.importedAtEpochMs }
+                        .take(5),
+                )
+            }
+        }
     }
 
     fun import(raw: String, sourceName: String, onImported: (LibraryEntry) -> Unit) {

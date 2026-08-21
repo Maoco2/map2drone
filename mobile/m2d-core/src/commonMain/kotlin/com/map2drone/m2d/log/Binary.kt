@@ -100,4 +100,16 @@ class ByteArrayReader(private val bytes: ByteArray) {
         position += count
         return out
     }
+
+    /** Reads a NUL-terminated UTF-8 string (empty at end-of-buffer). */
+    fun readCString(): String {
+        val out = mutableListOf<Byte>()
+        while (true) {
+            if (position >= bytes.size) break
+            val b = readByte()
+            if (b == 0) break
+            out.add(b.toByte())
+        }
+        return out.toByteArray().decodeToString()
+    }
 }

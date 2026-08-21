@@ -97,6 +97,18 @@ class M2dLogWriter(
         endRecord()
     }
 
+    /** Aircraft platform metadata, written once at session start (Fase 13B). */
+    fun writePlatform(platform: PlatformMetadata, dtMs: Long) {
+        startRecord(M2dLogCodes.TAG_PLATFORM, dtMs)
+        body.writeBytes(platform.generation.encodeToByteArray())
+        body.writeByte(0)
+        body.writeBytes((platform.model ?: "").encodeToByteArray())
+        body.writeByte(0)
+        body.writeBytes((platform.firmwareVersion ?: "").encodeToByteArray())
+        body.writeByte(0)
+        endRecord()
+    }
+
     /** Finish the log: append footer and return the complete bytes. */
     fun finish(): ByteArray {
         val bodyBytes = body.toByteArray()

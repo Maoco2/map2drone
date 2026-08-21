@@ -10,7 +10,9 @@ import com.map2drone.flight.preflight.PreflightResult
 import com.map2drone.flight.session.FlightSession
 import com.map2drone.flight.session.FlightSummary
 import com.map2drone.flight.session.LogSink
+import com.map2drone.flight.session.PlatformAdapters
 import com.map2drone.flight.session.SessionUiState
+import com.map2drone.m2d.log.PlatformMetadata
 import com.map2drone.flight.mission.MissionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +58,8 @@ class FlightViewModel(
     private val missionSource: MissionSource,
     private val logSink: LogSink,
     private val history: FlightHistoryRepository,
+    private val platformAdapters: PlatformAdapters? = null,
+    private val platformMetadata: PlatformMetadata? = null,
     private val coroutineScope: CoroutineScope? = null,
 ) : ViewModel() {
 
@@ -107,7 +111,13 @@ class FlightViewModel(
 
     private suspend fun loadDocument(doc: com.map2drone.m2d.mission.MissionDocument) {
         session?.dispose()
-        val newSession = FlightSession(doc, logSink = logSink, scope = scope)
+        val newSession = FlightSession(
+            doc,
+            logSink = logSink,
+            scope = scope,
+            adapters = platformAdapters,
+            platformMetadata = platformMetadata,
+        )
         waypoints = doc.waypoints.map { it.toCoordinate() }
         home = doc.waypoints.firstOrNull()?.toCoordinate()
         session = newSession
@@ -123,7 +133,7 @@ class FlightViewModel(
                 missionType = doc.missionType,
                 waypoints = waypoints,
                 home = home,
-                aircraftType = newSession.sim.type,
+                aircraftType = newSession.aircraftType,
                 capabilities = newSession.capabilities,
                 connected = true,
                 error = null,

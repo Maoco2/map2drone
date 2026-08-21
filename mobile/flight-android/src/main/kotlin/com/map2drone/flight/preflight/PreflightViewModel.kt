@@ -24,6 +24,7 @@ data class PreflightUiState(
 class PreflightViewModel(
     private val library: MissionLibraryRepository,
     private val service: PreflightService = PreflightService(),
+    private val allowsMissionExecution: Boolean = true,
     private val coroutineScope: CoroutineScope? = null,
 ) : ViewModel() {
 
@@ -67,6 +68,7 @@ class PreflightViewModel(
                 aircraft = aircraft,
                 telemetry = telemetry,
                 rtk = telemetry?.rtk,
+                allowsMissionExecution = allowsMissionExecution,
             )
             _state.update { it.copy(running = false, result = result, missionName = entry.name) }
         }

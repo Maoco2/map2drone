@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        MSDK V4 metadata. The application API key (com.dji.sdk.API_KEY) is
+        declared by the consuming app (flight-android djiV4 flavor) so it can be
+        injected from local.properties via manifestPlaceholders; an empty key
+        fails registration gracefully (REGISTRATION_REQUIRED) instead of crashing.
+    -->
+    <application>
+        <meta-data
+            android:name="com.dji.sdk.version"
+            android:value="4.18" />
+    </application>
+
+</manifest>

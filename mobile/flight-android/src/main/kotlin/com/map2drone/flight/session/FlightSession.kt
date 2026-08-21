@@ -1,9 +1,14 @@
 package com.map2drone.flight.session
 
+import com.map2drone.m2d.aircraft.AircraftAdapter
 import com.map2drone.m2d.aircraft.AircraftCapabilities
+import com.map2drone.m2d.aircraft.TelemetrySnapshot
+import com.map2drone.m2d.camera.CameraAdapter
 import com.map2drone.m2d.flight.CommandOutcome
 import com.map2drone.m2d.flight.FlightController
+import com.map2drone.m2d.gimbal.GimbalAdapter
 import com.map2drone.m2d.log.M2dLogWriter
+import com.map2drone.m2d.log.PlatformMetadata
 import com.map2drone.m2d.mission.MissionCommand
 import com.map2drone.m2d.mission.MissionDocument
 import com.map2drone.m2d.mission.MissionEngine
@@ -12,6 +17,7 @@ import com.map2drone.m2d.mission.MissionPhase
 import com.map2drone.m2d.safety.SafetyAction
 import com.map2drone.m2d.safety.SafetyContext
 import com.map2drone.m2d.safety.SafetyEngine
+import com.map2drone.m2d.safety.SafetyState
 import com.map2drone.m2d.sim.SimulatorAdapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,10 +38,11 @@ fun interface LogSink {
 }
 
 /**
- * Thin orchestration layer over m2d-core: wires SimulatorAdapter + SafetyEngine
- * + FlightController + MissionEngine and records a ``.m2dlog``. Contains NO
- * flight logic and NO photogrammetry — it only forwards data and exposes a
- * read-only [state] for the UI. Same pipeline a DJI adapter will use in Fase 13.
+ * Thin orchestration layer over m2d-core: wires an aircraft platform (the
+ * SimulatorAdapter by default, or SDK-agnostic DJI [PlatformAdapters] when a
+ * real platform is selected) + SafetyEngine + FlightController + MissionEngine
+ * and records a ``.m2dlog``. Contains NO flight logic and NO photogrammetry —
+ * it only forwards data and exposes a read-only [state] for the UI.
  */
 class FlightSession(
     val document: MissionDocument,
@@ -46,6 +53,9 @@ class FlightSession(
     private val logSink: LogSink = LogSink { _, _ -> "" },
     private val scope: CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
+    adapters: PlatformAdapters? = null,
+    /** Aircraft platform metadata recorded once at [start] (Fase 13B). */
+    private val platformMetadata: PlatformMetadata? = null,
 ) {
     val engine = MissionEngine(document)
     val safety = SafetyEngine(
@@ -53,10 +63,23 @@ class FlightSession(
             home = document.waypoints.firstOrNull()?.toCoordinate(),
         ),
     ).addDefaultRules()
-    val sim = SimulatorAdapter(document, samplePeriodMs = samplePeriodMs, speedOverrideMps = speedOverrideMps)
-    val controller = FlightController(sim, sim.camera, sim.gimbal, safety, document)
 
-    val capabilities: AircraftCapabilities get() = sim.capabilities
+    /** Built-in simulator adapter, present only when no real [PlatformAdapters] are provided. */
+    val sim: SimulatorAdapter? =
+        if (adapters == null) {
+            SimulatorAdapter(document, samplePeriodMs = samplePeriodMs, speedOverrideMps = speedOverrideMps)
+        } else {
+            null
+        }
+
+    val aircraft: AircraftAdapter = adapters?.aircraft ?: sim!!
+    val camera: CameraAdapter = adapters?.camera ?: sim!!.camera
+    val gimbal: GimbalAdapter = adapters?.gimbal ?: sim!!.gimbal
+    val controller = FlightController(aircraft, camera, gimbal, safety, document)
+
+    val isSimulator: Boolean get() = sim != null
+    val aircraftType: com.map2drone.m2d.aircraft.AircraftType get() = aircraft.type
+    val capabilities: AircraftCapabilities get() = aircraft.capabilities
 
     /** Hex session id written into the ``.m2dlog`` header (available after [start]). */
     val sessionIdHex: String?
@@ -64,6 +87,9 @@ class FlightSession(
 
     /** Wall-clock start of the session (set on [start]). */
     val sessionStartedAtMs: Long get() = startedAtMs
+
+    /** Elapsed session time: simulated for the simulator, wall-clock for real platforms. */
+    private fun elapsedMs(): Long = sim?.elapsedMs ?: (clock() - startedAtMs)
 
     private val _state = MutableStateFlow(SessionUiState())
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
@@ -80,9 +106,9 @@ class FlightSession(
     private val commandJob = scope.launch { engine.commands.collect(::onMissionCommand) }
     private val eventJob = scope.launch { engine.events.collect(::onMissionEvent) }
 
-    /** Connects the aircraft (simulator) and arms to READY. */
+    /** Connects the aircraft and arms to READY. */
     suspend fun connect() {
-        sim.connect()
+        aircraft.connect()
         engine.armReady()
         refreshState()
     }
@@ -92,8 +118,9 @@ class FlightSession(
         if (started || finished) return
         started = true
         startedAtMs = clock()
-        sim.connect()
+        aircraft.connect()
         log = newLogWriter()
+        platformMetadata?.let { log?.writePlatform(it, elapsedMs()) }
         engine.start()
         launchTick()
     }
@@ -151,16 +178,16 @@ class FlightSession(
                     _state.value.telemetry?.gpsStatus ?: com.map2drone.m2d.aircraft.GpsStatus.NONE,
                     _state.value.telemetry?.rtk?.status ?: com.map2drone.m2d.rtk.RtkStatus.NONE,
                     _state.value.telemetry?.isArmed ?: false,
-                    sim.elapsedMs,
+                    elapsedMs(),
                 )
                 refreshState()
             }
             is MissionEvent.WaypointEntered -> {
-                log?.writeWaypointEntered(event.waypointIndex, sim.elapsedMs)
+                log?.writeWaypointEntered(event.waypointIndex, elapsedMs())
                 _state.update { it.copy(waypointsEntered = it.waypointsEntered + 1) }
             }
             is MissionEvent.PhotoCapture -> {
-                log?.writePhoto(event.photoIndex, event.success, sim.elapsedMs)
+                log?.writePhoto(event.photoIndex, event.success, elapsedMs())
                 if (event.success) _state.update { it.copy(photosCaptured = it.photosCaptured + 1) }
             }
             is MissionEvent.Warning -> Unit
@@ -171,37 +198,44 @@ class FlightSession(
         }
     }
 
-    // ── Simulation tick loop ──────────────────────────────────────────────
+    // ── Telemetry loop (simulator drives it; real platforms push it) ───────
     private fun launchTick() {
         tickJob = scope.launch {
-            while (isActive && !finished) {
-                val telemetry = sim.advance()
-                engine.updateTelemetry(telemetry)
-                lastSafetyDecision = safety.evaluate(telemetry)
-                controller.syncSafety()
-                log?.writeTelemetry(telemetry, samplePeriodMs)
-                _state.update { current ->
-                    current.copy(
-                        telemetry = telemetry,
-                        aircraftPosition = com.map2drone.m2d.geometry.Coordinate(telemetry.latitude, telemetry.longitude),
-                        headingDeg = telemetry.headingDeg,
-                        safetyState = lastSafetyDecision.state,
-                        safetyAction = lastSafetyDecision.action,
-                        safetyMessages = lastSafetyDecision.triggeredBy.map { it.message },
-                        logRecordCount = log?.recordCount ?: 0,
-                    )
+            if (isSimulator) {
+                while (isActive && !finished) {
+                    processTelemetry(sim!!.advance())
+                    if (paceMs > 0) delay(paceMs) else yield()
+                    maybeFinish()
                 }
-                if (lastSafetyDecision.triggeredBy.isNotEmpty()) {
-                    safetyEvents.addAll(lastSafetyDecision.triggeredBy.map { it.message })
-                }
-                // SafetyEngine is the authoritative gate: an ABORT demand ends the
-                // mission (the controller already overrides commands with Land/RTL).
-                if (lastSafetyDecision.state == com.map2drone.m2d.safety.SafetyState.ABORT) {
-                    engine.abort("safety: ${lastSafetyDecision.triggeredBy.joinToString("; ") { it.message }}")
-                }
-                if (paceMs > 0) delay(paceMs) else yield()
-                maybeFinish()
+            } else {
+                aircraft.telemetry.collect { snapshot -> processTelemetry(snapshot) }
             }
+        }
+    }
+
+    private suspend fun processTelemetry(telemetry: TelemetrySnapshot) {
+        engine.updateTelemetry(telemetry)
+        lastSafetyDecision = safety.evaluate(telemetry)
+        controller.syncSafety()
+        log?.writeTelemetry(telemetry, samplePeriodMs)
+        _state.update { current ->
+            current.copy(
+                telemetry = telemetry,
+                aircraftPosition = com.map2drone.m2d.geometry.Coordinate(telemetry.latitude, telemetry.longitude),
+                headingDeg = telemetry.headingDeg,
+                safetyState = lastSafetyDecision.state,
+                safetyAction = lastSafetyDecision.action,
+                safetyMessages = lastSafetyDecision.triggeredBy.map { it.message },
+                logRecordCount = log?.recordCount ?: 0,
+            )
+        }
+        if (lastSafetyDecision.triggeredBy.isNotEmpty()) {
+            safetyEvents.addAll(lastSafetyDecision.triggeredBy.map { it.message })
+        }
+        // SafetyEngine is the authoritative gate: an ABORT demand ends the
+        // mission (the controller already overrides commands with Land/RTL).
+        if (lastSafetyDecision.state == SafetyState.ABORT) {
+            engine.abort("safety: ${lastSafetyDecision.triggeredBy.joinToString("; ") { it.message }}")
         }
     }
 
@@ -231,7 +265,7 @@ class FlightSession(
 
     private fun logFlightCommand(cmd: MissionCommand, outcome: CommandOutcome) {
         val flight = controller.translateForLog(cmd) ?: return
-        log?.writeCommand(flight, success = outcome == CommandOutcome.ACCEPTED, dtMs = sim.elapsedMs)
+        log?.writeCommand(flight, success = outcome == CommandOutcome.ACCEPTED, dtMs = elapsedMs())
     }
 
     private suspend fun finish(completed: Boolean, reason: String? = null) {

@@ -10,11 +10,12 @@ enum class GimbalState {
     FAULT,
 }
 
-/** Gimbal attitude snapshot. Pitch/yaw in degrees. */
+/** Gimbal attitude snapshot. Pitch/yaw/roll in degrees. */
 data class GimbalSnapshot(
     val state: GimbalState,
     val pitchDeg: Double,
     val yawDeg: Double,
+    val rollDeg: Double = 0.0,
 )
 
 /** SDK-agnostic gimbal interface. */

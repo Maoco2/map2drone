@@ -25,9 +25,11 @@ class PreflightService {
         aircraft: AircraftAdapter,
         telemetry: TelemetrySnapshot? = null,
         rtk: RtkSnapshot? = null,
+        allowsMissionExecution: Boolean = true,
     ): PreflightResult {
         val checks = mutableListOf<PreflightCheck>()
         checks += missionCheck(integrity)
+        checks += missionExecutionCheck(allowsMissionExecution)
         checks += waypointsCheck(document)
         checks += aircraftCheck(aircraft, document)
         checks += batteryCheck(telemetry)
@@ -51,6 +53,19 @@ class PreflightService {
             message = if (ok) "Format, version and checksum valid" else "Mission integrity: $integrity",
         )
     }
+
+    /** Fase 13B: real mission execution is not enabled on DJI builds (read-only wiring). */
+    private fun missionExecutionCheck(allows: Boolean): PreflightCheck =
+        if (allows) {
+            PreflightCheck("mission-execution", "Mission execution", CheckStatus.PASS, "Allowed on this platform")
+        } else {
+            PreflightCheck(
+                "mission-execution",
+                "Mission execution",
+                CheckStatus.FAIL,
+                "REAL_MISSION_EXECUTION_NOT_ENABLED — DJI wiring is read-only in Fase 13B",
+            )
+        }
 
     private fun waypointsCheck(document: MissionDocument): PreflightCheck =
         PreflightCheck(
