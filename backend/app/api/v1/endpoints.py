@@ -1,5 +1,4 @@
-import json
-from typing import Optional
+import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -7,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import create_access_token, get_current_user_id, hash_password, verify_password
 from app.core.database import Base, engine, get_db
+from app.core.migrations import ensure_migrations
+from app.core.mission_types import normalize_mission_type
 from app.core.seed_data import CAMERAS, DRONES
 from app.models.schemas import Camera, Drone, Mission, Project, User
 from app.modules.corridor import compute_corridor
@@ -14,7 +15,7 @@ from app.modules.corridor.parsers import load_centerline
 from app.modules.export.adapters import from_universal_mission
 from app.modules.export.m2d import M2D_UMM_PAYLOAD_KEY
 from app.modules.export.readiness import check_mission_readiness
-from app.modules.mission import UniversalMissionValidator, build_universal_mission, parse_mission_blob, to_legacy_dict
+from app.modules.mission import UniversalMissionValidator, parse_mission_blob
 from app.modules.planning.engine import compute_grid, compute_gsd
 from app.modules.planning.turn_radius.integration import compute_turn_radius_plan
 from app.schemas.schemas import (
@@ -51,6 +52,7 @@ router = APIRouter(prefix="/api/v1")
 
 def init_db():
     Base.metadata.create_all(bind=engine)
+    ensure_migrations(engine)
     db = next(get_db())
     if db.query(Camera).count() == 0:
         db.add_all(CAMERAS)
@@ -170,7 +172,20 @@ def create_mission(
     count = db.query(Mission).filter(Mission.project_id == project_id).count()
     if count >= 30:
         raise HTTPException(400, "Maximum 30 missions per project")
-    mission = Mission(project_id=project_id, **req.model_dump())
+    # Fase 15B — a new mission gets a stable lineage identity and version 1.
+    mission = Mission(
+        project_id=project_id,
+        name=req.name,
+        mission_type=normalize_mission_type(req.mission_type),
+        polygon_geojson=req.polygon_geojson,
+        centerline_geojson=req.centerline_geojson or None,
+        waypoints_json=req.waypoints_json,
+        parameters_json=req.parameters_json,
+        grid_result_json=req.grid_result_json,
+        lineage_id=str(uuid.uuid4()),
+        mission_version=1,
+        parent_version=None,
+    )
     db.add(mission)
     db.commit()
     db.refresh(mission)
@@ -250,23 +265,6 @@ def _resolve_camera_id(req: GridRequest | GSDRequest, db: Session) -> str:
     raise ValueError("No camera_id provided and could not resolve from drone_id")
 
 
-def _umm_legacy_json(mission_type: str, req, result, db: Session) -> str:
-    """Serialize a planning result into the legacy ``grid_result_json`` blob.
-
-    Resolves the camera/drone profiles so the Universal Mission carries the
-    platform profiles (Fase 10B); the legacy shape is preserved for backward
-    compatibility.
-    """
-    camera = None
-    if getattr(req, "camera_id", None):
-        camera = db.query(Camera).filter(Camera.id == req.camera_id).first()
-    drone = None
-    if getattr(req, "drone_id", None):
-        drone = db.query(Drone).filter(Drone.id == req.drone_id).first()
-    mission = build_universal_mission(mission_type, req, result, camera=camera, drone=drone)
-    return json.dumps(to_legacy_dict(mission))
-
-
 def _attach_turn_radius(result, req: GridRequest | CorridorRequest) -> None:
     """Compute the turn-radius plan for a grid/corridor result and attach it.
 
@@ -301,86 +299,11 @@ def calculate_grid(req: GridRequest, db: Session = Depends(get_db)):
         req.camera_id = _resolve_camera_id(req, db)
         result = compute_grid(req, db)
         _attach_turn_radius(result, req)
-
-        # Auto-create mission if project_id provided
-        mission_id = None
-        if req.project_id:
-            proj = db.query(Project).filter(Project.id == req.project_id).first()
-            if proj:
-                count = db.query(Mission).filter(Mission.project_id == req.project_id).count()
-                if count < 30:
-                    mission = Mission(
-                        project_id=req.project_id,
-                        name=f"Mission {count + 1}",
-                        mission_type="grid",
-                        polygon_geojson=json.dumps(req.polygon),
-                        waypoints_json=json.dumps([wp.model_dump() for wp in result.waypoints]),
-                        parameters_json=json.dumps(
-                            {
-                                "altitude": req.altitude,
-                                "overlap_frontal": req.overlap_frontal,
-                                "overlap_lateral": req.overlap_lateral,
-                                "drone_id": req.drone_id,
-                                "camera_id": req.camera_id,
-                                "altitude_mode": req.altitude_mode,
-                                "recommended_speed_ms": result.recommended_speed_ms,
-                                "capture_interval_s": (
-                                    result.capture_interval.recommended_interval_s if result.capture_interval else None
-                                ),
-                            }
-                        ),
-                        grid_result_json=_umm_legacy_json("grid", req, result, db),
-                    )
-                    db.add(mission)
-                    db.commit()
-                    db.refresh(mission)
-                    mission_id = mission.id
-
-        result.mission_id = mission_id
         return result
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception as e:
         raise HTTPException(500, f"Grid computation failed: {str(e)}")
-
-
-def _auto_create_corridor_mission(db, req: CorridorRequest, result) -> Optional[str]:
-    """Create a linear_corridor Mission when a project is provided."""
-    mission_id = None
-    if req.project_id:
-        proj = db.query(Project).filter(Project.id == req.project_id).first()
-        if proj:
-            count = db.query(Mission).filter(Mission.project_id == req.project_id).count()
-            if count < 30:
-                mission = Mission(
-                    project_id=req.project_id,
-                    name=f"Mission {count + 1}",
-                    mission_type="linear_corridor",
-                    polygon_geojson=json.dumps(result.geometry.polygon_geojson),
-                    waypoints_json=json.dumps([wp.model_dump() for wp in result.waypoints]),
-                    parameters_json=json.dumps(
-                        {
-                            "altitude": req.altitude,
-                            "overlap_frontal": req.overlap_frontal,
-                            "overlap_lateral": req.overlap_lateral,
-                            "drone_id": req.drone_id,
-                            "camera_id": req.camera_id,
-                            "altitude_mode": req.altitude_mode,
-                            "width_left": req.width_left,
-                            "width_right": req.width_right,
-                            "recommended_speed_ms": result.recommended_speed_ms,
-                            "capture_interval_s": (
-                                result.capture_interval.recommended_interval_s if result.capture_interval else None
-                            ),
-                        }
-                    ),
-                    grid_result_json=_umm_legacy_json("linear_corridor", req, result, db),
-                )
-                db.add(mission)
-                db.commit()
-                db.refresh(mission)
-                mission_id = mission.id
-    return mission_id
 
 
 @router.post("/planning/corridor", response_model=CorridorResponse)
@@ -389,7 +312,6 @@ def calculate_corridor(req: CorridorRequest, db: Session = Depends(get_db)):
         req.camera_id = _resolve_camera_id(req, db)
         result = compute_corridor(req, db)
         _attach_turn_radius(result, req)
-        result.mission_id = _auto_create_corridor_mission(db, req, result)
         return result
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -504,7 +426,6 @@ async def import_corridor(
     except Exception as e:
         raise HTTPException(500, f"Corridor computation failed: {str(e)}")
 
-    result.mission_id = _auto_create_corridor_mission(db, req, result)
     merged_warnings = list(result.warnings) + list(warnings)
     payload = result.model_dump()
     payload["warnings"] = merged_warnings

@@ -18,6 +18,8 @@ interface MissionState {
   missionVariant: 'grid' | 'corridor';
   widthLeft: number;
   widthRight: number;
+  /** Fase 15C — true when editable inputs changed since the last Save. */
+  dirty: boolean;
 
   setDroneId: (id: string) => void;
   setAltitude: (alt: number) => void;
@@ -30,6 +32,7 @@ interface MissionState {
   setMissionVariant: (v: 'grid' | 'corridor') => void;
   setWidthLeft: (w: number) => void;
   setWidthRight: (w: number) => void;
+  markSaved: () => void;
   clear: () => void;
 }
 
@@ -59,12 +62,16 @@ export const useMissionStore = create<MissionState>((set) => ({
   missionVariant: 'grid',
   widthLeft: 100,
   widthRight: 100,
+  dirty: false,
 
-  setDroneId: (id) => set({ droneId: id }),
-  setAltitude: (alt) => set({ altitude: alt }),
-  setOverlapFrontal: (val) => set({ overlapFrontal: val }),
-  setOverlapLateral: (val) => set({ overlapLateral: val }),
-  setAltitudeMode: (mode) => set({ altitudeMode: mode }),
+  setDroneId: (id) => set({ droneId: id, dirty: true }),
+  setAltitude: (alt) => set({ altitude: alt, dirty: true }),
+  setOverlapFrontal: (val) => set({ overlapFrontal: val, dirty: true }),
+  setOverlapLateral: (val) => set({ overlapLateral: val, dirty: true }),
+  setAltitudeMode: (mode) => set({ altitudeMode: mode, dirty: true }),
+  setMissionVariant: (v) => set({ missionVariant: v, dirty: true }),
+  setWidthLeft: (w) => set({ widthLeft: w, dirty: true }),
+  setWidthRight: (w) => set({ widthRight: w, dirty: true }),
   setGridResult: (result) => {
     if (!result) {
       set({ gridResult: null, flightLinesGeoJSON: null, corridorPolygon: null, corridorWarnings: [] });
@@ -109,13 +116,12 @@ export const useMissionStore = create<MissionState>((set) => ({
       corridorWarnings: result.warnings ?? [],
       waypointMode: result.waypoint_mode || 'photo',
       photoSpacing: result.photo_spacing,
+      dirty: true,
     });
   },
   setGenerating: (v) => set({ generating: v }),
   setError: (err) => set({ error: err }),
-  setMissionVariant: (v) => set({ missionVariant: v }),
-  setWidthLeft: (w) => set({ widthLeft: w }),
-  setWidthRight: (w) => set({ widthRight: w }),
+  markSaved: () => set({ dirty: false }),
   clear: () =>
     set({
       gridResult: null,
@@ -127,5 +133,6 @@ export const useMissionStore = create<MissionState>((set) => ({
       altitudeMode: 'takeoff',
       waypointMode: 'photo',
       photoSpacing: 0,
+      dirty: false,
     }),
 }));

@@ -3,6 +3,16 @@ import type { Mission } from '@/shared/types/project';
 import { api } from '@/shared/utils/api';
 import { useProjectStore } from '@/modules/projects/store';
 
+const LAST_MISSION_KEY = 'map2drone.lastMissionId';
+
+function loadMissionId(): string | null {
+  try { return localStorage.getItem(LAST_MISSION_KEY); } catch { return null; }
+}
+
+function persistMissionId(id: string | null): void {
+  try { if (id) localStorage.setItem(LAST_MISSION_KEY, id); else localStorage.removeItem(LAST_MISSION_KEY); } catch { /* ignore */ }
+}
+
 interface MissionListState {
   missions: Mission[];
   selectedMissionId: string | null;
@@ -15,25 +25,33 @@ interface MissionListState {
 
 export const useMissionListStore = create<MissionListState>((set, get) => ({
   missions: [],
-  selectedMissionId: null,
+  selectedMissionId: loadMissionId(),
   loading: false,
 
   fetchMissions: async () => {
     const projectId = useProjectStore.getState().selectedProjectId;
     if (!projectId) {
-      set({ missions: [], loading: false });
+      persistMissionId(null);
+      set({ missions: [], selectedMissionId: null, loading: false });
       return;
     }
     set({ loading: true });
     try {
       const missions = await api.missions.list(projectId);
-      set({ missions, loading: false });
+      // Fase 15C — a selected mission must belong to the active project.
+      const sel = get().selectedMissionId;
+      const stillValid = sel && missions.some((m) => m.id === sel);
+      if (!stillValid) persistMissionId(null);
+      set({ missions, selectedMissionId: stillValid ? sel : null, loading: false });
     } catch {
       set({ loading: false });
     }
   },
 
-  selectMission: (id) => set({ selectedMissionId: id }),
+  selectMission: (id) => {
+    persistMissionId(id);
+    set({ selectedMissionId: id });
+  },
 
   renameMission: async (id, name) => {
     await api.missions.update(id, { name });
@@ -44,6 +62,8 @@ export const useMissionListStore = create<MissionListState>((set, get) => ({
   deleteMission: async (id) => {
     await api.missions.delete(id);
     const missions = get().missions.filter((m) => m.id !== id);
-    set({ missions, selectedMissionId: get().selectedMissionId === id ? null : get().selectedMissionId });
+    const next = get().selectedMissionId === id ? null : get().selectedMissionId;
+    persistMissionId(next);
+    set({ missions, selectedMissionId: next });
   },
 }));

@@ -209,7 +209,7 @@ def test_import_all_formats():
         assert len(center["coordinates"]) >= 2
 
 
-def test_import_generates_mission():
+def test_import_does_not_generate_mission():
     _ensure_db()
     reg = client.post(
         "/api/v1/auth/register",
@@ -235,15 +235,13 @@ def test_import_generates_mission():
     headers = {"Authorization": f"Bearer {token}"}
     pid = client.post("/api/v1/projects", json={"name": "Imp Project"}, headers=headers).json()["id"]
 
+    # Fase 15B — corridor import must NOT auto-create a Mission.
     resp = _import("route.geojson", json.dumps(build_geojson()).encode(), overrides={"project_id": pid})
     assert resp.status_code == 200
-    assert resp.json()["mission_id"] is not None
+    assert resp.json()["mission_id"] is None
 
     missions = client.get(f"/api/v1/projects/{pid}/missions", headers=headers).json()
-    saved = missions[0]
-    assert saved["mission_type"] == "linear_corridor"
-    params = json.loads(saved["parameters_json"])
-    assert params["width_left"] == 100 and params["width_right"] == 60
+    assert missions == []
 
 
 def test_import_invalid_file():

@@ -248,7 +248,7 @@ def test_api_corridor_no_camera():
     assert resp.status_code == 400
 
 
-def test_api_corridor_creates_mission():
+def test_api_corridor_does_not_create_mission():
     _ensure_db()
     reg = client.post(
         "/api/v1/auth/register",
@@ -275,15 +275,11 @@ def test_api_corridor_creates_mission():
     assert proj.status_code == 200
     pid = proj.json()["id"]
 
+    # Fase 15B — Generate must NOT auto-create a Mission.
     resp = client.post("/api/v1/planning/corridor", json=_req(project_id=pid), headers=headers)
     assert resp.status_code == 200, resp.text
-    assert resp.json()["mission_id"] is not None
+    assert resp.json()["mission_id"] is None
 
     missions = client.get(f"/api/v1/projects/{pid}/missions", headers=headers)
     assert missions.status_code == 200
-    saved = missions.json()[0]
-    assert saved["mission_type"] == "linear_corridor"
-    poly = json.loads(saved["polygon_geojson"])
-    assert poly["type"] == "Polygon"
-    params = json.loads(saved["parameters_json"])
-    assert params["width_left"] == 120 and params["width_right"] == 80
+    assert missions.json() == []

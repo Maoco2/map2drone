@@ -13,6 +13,7 @@ export default function ProjectTree() {
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [renameError, setRenameError] = useState('');
 
   useEffect(() => {
     fetchProjects();
@@ -28,31 +29,34 @@ export default function ProjectTree() {
       navigate(`/projects/${proj.id}`);
       setName('');
       setShowForm(false);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to create project');
+    } catch {
+      // Operator UI: friendly message, no internal codes.
+      setError('No se pudo crear el proyecto');
     }
   };
 
   const handleRename = async (id: string) => {
-    if (!editName.trim()) return;
+    if (!editName.trim()) { setEditingId(null); return; }
     try {
       await api.projects.update(id, { name: editName.trim() });
       await fetchProjects();
-    } catch {}
-    setEditingId(null);
+      setEditingId(null);
+    } catch {
+      setRenameError('No se pudo renombrar el proyecto');
+    }
   };
 
   return (
     <div>
       {loading && (
         <p className="text-xs px-2 py-4 text-center" style={{ color: 'var(--color-text-secondary)' }}>
-          Loading...
+          Cargando…
         </p>
       )}
 
       {!loading && projects.length === 0 && !showForm && (
         <p className="text-xs px-2 py-4 text-center" style={{ color: 'var(--color-text-secondary)' }}>
-          No projects yet
+          Aún no hay proyectos. Crea el primero para organizar tus misiones.
         </p>
       )}
 
@@ -67,25 +71,30 @@ export default function ProjectTree() {
             }}
           >
             {editingId === p.id ? (
-              <input
-                autoFocus
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleRename(p.id);
-                  if (e.key === 'Escape') setEditingId(null);
-                }}
-                onBlur={() => handleRename(p.id)}
-                className="flex-1 px-1.5 py-0.5 text-xs rounded border outline-none"
-                style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
-                onClick={(e) => e.stopPropagation()}
-              />
+              <div className="flex-1 min-w-0">
+                <input
+                  autoFocus
+                  value={editName}
+                  onChange={(e) => { setEditName(e.target.value); setRenameError(''); }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleRename(p.id);
+                    if (e.key === 'Escape') setEditingId(null);
+                  }}
+                  onBlur={() => handleRename(p.id)}
+                  className="w-full px-1.5 py-0.5 text-xs rounded border outline-none"
+                  style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
+                  onClick={(e) => e.stopPropagation()}
+                />
+                {renameError && (
+                  <div className="text-[10px] mt-0.5" style={{ color: '#ff5252' }}>{renameError}</div>
+                )}
+              </div>
             ) : (
               <button
                 onClick={() => { useDrawStore.getState().clearAll(); useMissionStore.getState().clear(); selectProject(p.id); navigate(`/projects/${p.id}`); }}
                 className="flex-1 text-left text-xs font-medium truncate"
                 style={{ color: 'var(--color-text)' }}
-                title="Open project"
+                title={p.name}
               >
                 {p.name}
               </button>
@@ -93,18 +102,22 @@ export default function ProjectTree() {
 
             <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
               <button
-                onClick={() => { setEditingId(p.id); setEditName(p.name); }}
+                onClick={() => { setEditingId(p.id); setEditName(p.name); setRenameError(''); }}
                 className="px-1 py-0.5 rounded text-xs hover:bg-blue-100 hover:text-blue-600 transition-colors"
-                title="Edit name"
+                title="Editar nombre"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
                   <path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25a1.75 1.75 0 0 1 .445-.758l8.61-8.61Z" />
                 </svg>
               </button>
               <button
-                onClick={async () => { if (confirm('Delete project?')) await deleteProject(p.id); }}
+                onClick={async () => {
+                  if (confirm(`Eliminar el proyecto "${p.name}"?\n\nTambién se eliminarán todas sus misiones. Esta acción no se puede deshacer.`)) {
+                    await deleteProject(p.id);
+                  }
+                }}
                 className="px-1 py-0.5 rounded text-xs hover:bg-red-100 hover:text-red-600 transition-colors"
-                title="Delete"
+                title="Eliminar proyecto"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
                   <path fillRule="evenodd" d="M5 3.25V4H2.75a.75.75 0 0 0 0 1.5h.3l.815 8.15A1.5 1.5 0 0 0 5.357 15h5.286a1.5 1.5 0 0 0 1.492-1.35l.815-8.15h.3a.75.75 0 0 0 0-1.5H11v-.75A2.25 2.25 0 0 0 8.75 1h-1.5A2.25 2.25 0 0 0 5 3.25Zm2.25-.75a.75.75 0 0 0-.75.75V4h3v-.75a.75.75 0 0 0-.75-.75h-1.5ZM6.05 6a.75.75 0 0 1 .787.713l.275 5.5a.75.75 0 0 1-1.498.074l-.275-5.5A.75.75 0 0 1 6.05 6Zm3.9 0a.75.75 0 0 1 .712.787l-.275 5.5a.75.75 0 0 1-1.498-.074l.275-5.5a.75.75 0 0 1 .786-.713Z" clipRule="evenodd" />
@@ -124,7 +137,7 @@ export default function ProjectTree() {
             autoFocus
             value={name}
             onChange={(e) => { setName(e.target.value); setError(''); }}
-            placeholder="Project name"
+            placeholder="Nombre del proyecto"
             className="w-full px-2 py-1.5 text-xs rounded border outline-none"
             style={{
               backgroundColor: 'var(--color-surface)',
@@ -139,14 +152,14 @@ export default function ProjectTree() {
               className="flex-1 py-1 text-xs rounded text-white"
               style={{ backgroundColor: '#4f8cff' }}
             >
-              Create
+              Crear
             </button>
             <button
               onClick={() => setShowForm(false)}
               className="px-3 py-1 text-xs rounded"
               style={{ backgroundColor: 'var(--color-surface)' }}
             >
-              Cancel
+              Cancelar
             </button>
           </div>
         </div>
@@ -158,7 +171,7 @@ export default function ProjectTree() {
           className="w-full mt-2 py-1.5 text-xs rounded font-medium transition-colors hover:opacity-80 text-white"
           style={{ backgroundColor: '#4f8cff' }}
         >
-          + New Project
+          + Nuevo proyecto
         </button>
       )}
     </div>

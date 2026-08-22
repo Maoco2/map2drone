@@ -32,9 +32,16 @@ class Mission(Base):
     name = Column(String(255), nullable=False)
     mission_type = Column(String(50), default="grid")
     polygon_geojson = Column(Text, default="")
+    # Fase 15B — original editable corridor centerline (LineString GeoJSON), distinct
+    # from the derived corridor polygon stored in `polygon_geojson`.
+    centerline_geojson = Column(Text, nullable=True)
     waypoints_json = Column(Text, default="")
     parameters_json = Column(Text, default="")
     grid_result_json = Column(Text, default="")
+    # Fase 15B — stable lineage identity (immutable across edits) + prepared versioning.
+    lineage_id = Column(String(255), nullable=True, index=True)
+    mission_version = Column(Integer, nullable=False, default=1)
+    parent_version = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 

@@ -119,7 +119,7 @@ export const api = {
   missions: {
     list: (projectId: string) => fetchJson<Mission[]>(`/projects/${projectId}/missions`),
     get: (id: string) => fetchJson<Mission>(`/missions/${id}`),
-    create: (projectId: string, data: { name: string; mission_type?: string; polygon_geojson?: string; waypoints_json?: string; parameters_json?: string; grid_result_json?: string }) =>
+    create: (projectId: string, data: { name: string; mission_type?: string; polygon_geojson?: string; centerline_geojson?: string; waypoints_json?: string; parameters_json?: string; grid_result_json?: string }) =>
       fetchJson<Mission>(`/projects/${projectId}/missions`, {
         method: 'POST',
         body: JSON.stringify(data),

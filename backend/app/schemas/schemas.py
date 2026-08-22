@@ -2,7 +2,9 @@ from datetime import datetime
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.mission_types import normalize_mission_type
 
 
 class RegisterRequest(BaseModel):
@@ -66,14 +68,21 @@ class MissionCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     mission_type: str = "grid"
     polygon_geojson: str = ""
+    centerline_geojson: str = ""
     waypoints_json: str = ""
     parameters_json: str = ""
     grid_result_json: str = ""
+
+    @field_validator("mission_type", mode="after")
+    @classmethod
+    def _canonical_type(cls, v: str) -> str:
+        return normalize_mission_type(v)
 
 
 class MissionUpdate(BaseModel):
     name: Optional[str] = None
     polygon_geojson: Optional[str] = None
+    centerline_geojson: Optional[str] = None
     waypoints_json: Optional[str] = None
     parameters_json: Optional[str] = None
     grid_result_json: Optional[str] = None
@@ -85,13 +94,22 @@ class MissionResponse(BaseModel):
     name: str
     mission_type: str
     polygon_geojson: str
+    centerline_geojson: Optional[str] = None
     waypoints_json: str
     parameters_json: str
     grid_result_json: str
+    lineage_id: Optional[str] = None
+    mission_version: int = 1
+    parent_version: Optional[int] = None
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @field_validator("mission_type", mode="after")
+    @classmethod
+    def _canonical_type(cls, v: str) -> str:
+        return normalize_mission_type(v)
 
 
 class WaypointSchema(BaseModel):
@@ -405,6 +423,15 @@ class ExportUmmRequest(BaseModel):
 
     mission: dict
     options: dict = Field(default_factory=dict)
+
+
+class ExportUmmMultiRequest(BaseModel):
+    """Fase 15D — multi-format export of a Universal Mission (single ZIP)."""
+
+    mission: dict
+    formats: list[str] = Field(default_factory=lambda: ["m2d"])
+    options: dict = Field(default_factory=dict)
+    filename_hint: str = "mission"
 
 
 # ── Export readiness (Fase 10F) ──────────────────────────────────────────────

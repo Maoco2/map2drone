@@ -16,9 +16,13 @@ export interface Mission {
   name: string;
   mission_type: string;
   polygon_geojson: string;
+  centerline_geojson?: string | null;
   waypoints_json: string;
   parameters_json: string;
   grid_result_json: string;
+  lineage_id?: string | null;
+  mission_version?: number;
+  parent_version?: number | null;
   created_at: string;
   updated_at: string;
 }

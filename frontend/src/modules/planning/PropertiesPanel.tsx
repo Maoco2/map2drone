@@ -8,6 +8,7 @@ import { useMissionStore } from '@/modules/missions/planningStore';
 import { useSidebarStore } from '@/app/layouts/sidebarStore';
 import { useProjectStore } from '@/modules/projects/store';
 import { useMissionListStore } from '@/modules/missions/missionListStore';
+import { useSaveMission } from '@/modules/missions/useSaveMission';
 import type { Drone, Camera } from '@/shared/types/project';
 import { computeLiveCapture } from '@/shared/utils/captureInterval';
 import { buildTurnRadiusConfig, missionTypeLabel } from '@/shared/utils/turnRadius';
@@ -83,6 +84,11 @@ export default function PropertiesPanel() {
   const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
   const fetchMissions = useMissionListStore((s) => s.fetchMissions);
   const turnRadiusResult = useTurnRadiusStore((s) => s.result);
+  const saveMission = useSaveMission();
+  const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const selectedMission = useMissionListStore((s) => s.missions.find((m) => m.id === s.selectedMissionId));
+  const dirty = useMissionStore((s) => s.dirty);
 
   const [selectedMfr, setSelectedMfr] = useState('');
   const [gridType, setGridType] = useState<'simple' | 'cross'>('simple');
@@ -105,6 +111,15 @@ export default function PropertiesPanel() {
     if (!selectedMfr) return [];
     return drones.filter((d: Drone) => d.manufacturer === selectedMfr);
   }, [drones, selectedMfr]);
+
+  // Fase 15D — reopening a mission restores drone_id; the manufacturer select
+  // must follow the persisted aircraft instead of staying empty.
+  useEffect(() => {
+    if (!droneId || !drones) return;
+    const restored = drones.find((d: Drone) => d.id === droneId);
+    if (restored && restored.manufacturer !== selectedMfr) setSelectedMfr(restored.manufacturer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [droneId, drones]);
 
   const lastFeature = features.filter(
     (f) => (f.type === 'polygon' || f.type === 'rectangle' || f.type === 'circle') && f.completed && f.points.length >= 2
@@ -342,6 +357,15 @@ export default function PropertiesPanel() {
         Mission Properties
       </div>
 
+      {selectedMission && (
+        <div className="px-4 py-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
+          <div className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{selectedMission.name}</div>
+          <div className="text-xs" style={{ color: dirty ? '#ffb74d' : 'var(--color-text-secondary)' }}>
+            {missionVariant === 'corridor' ? 'Corredor' : 'Área'} · {dirty ? 'Cambios sin guardar' : 'Guardada ✓'}
+          </div>
+        </div>
+      )}
+
       <div className="p-3 space-y-3">
         <div className="space-y-2">
           <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>Mission Type</div>
@@ -561,6 +585,36 @@ export default function PropertiesPanel() {
         >
           {generating ? 'Generating...' : missionVariant === 'corridor' ? 'Generate Corridor' : `Generate ${gridType === 'cross' ? 'Cross ' : ''}Grid`}
         </button>
+
+        <button
+          onClick={async () => {
+            setSaving(true);
+            setSavedMsg(null);
+            try {
+              await saveMission();
+              setSavedMsg('Guardada ✓');
+            } catch {
+              setSavedMsg('Error al guardar');
+            } finally {
+              setSaving(false);
+            }
+          }}
+          disabled={saving}
+          className="w-full py-2 text-xs rounded font-medium text-white transition-opacity disabled:opacity-40 hover:opacity-90"
+          style={{ backgroundColor: '#00c853' }}
+        >
+          {saving ? 'Guardando…' : 'Save Mission'}
+        </button>
+        {savedMsg && (
+          <div
+            className="text-xs"
+            style={{
+              color: savedMsg === 'Guardada ✓' ? '#00c853' : savedMsg === 'Error al guardar' ? '#ff5252' : 'var(--color-text-secondary)',
+            }}
+          >
+            {savedMsg}
+          </div>
+        )}
 
         {error && (
           <div className="text-xs p-2 rounded" style={{ color: '#ff5252', backgroundColor: 'rgba(255,82,82,0.1)' }}>
