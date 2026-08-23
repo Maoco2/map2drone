@@ -6,6 +6,8 @@ import { useDrawTools } from './useDrawTools';
 import DrawLayers from './DrawLayers';
 import MeasureInfo from './MeasureInfo';
 import FlightLinesLayer from './FlightLinesLayer';
+import MapLegend from './MapLegend';
+import MapHud from '@/modules/planning/MapHud';
 import { useDrawStore } from './drawStore';
 import type { StyleSpecification } from 'maplibre-gl';
 import AdSlot from '@/shared/components/AdSlot';
@@ -60,6 +62,8 @@ export default function MapView() {
     handleMapClick,
     handleMapDblClick,
     handleMapMouseMove,
+    handleMouseDown,
+    handleMouseUp,
     handleKeyDown,
   } = useDrawTools();
 
@@ -129,6 +133,8 @@ export default function MapView() {
       style={{ width: '100%', height: '100%' }}
       onClick={onClick}
       onDblClick={onDblClick}
+      onMouseDown={(e: any) => handleMouseDown(e)}
+      onMouseUp={() => handleMouseUp()}
       onMouseMove={onMouseMove}
       attributionControl={false}
       doubleClickZoom={false}
@@ -136,6 +142,8 @@ export default function MapView() {
       <DrawLayers />
       <MeasureInfo />
       <FlightLinesLayer />
+      <MapLegend />
+      <MapHud />
       <NavigationControl position="top-right" />
       <ScaleControl unit="metric" />
       <div className="absolute bottom-2 left-2 z-10">

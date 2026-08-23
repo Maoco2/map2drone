@@ -1,6 +1,7 @@
 import { Source, Layer } from 'react-map-gl/maplibre';
 import type { LayerProps } from 'react-map-gl/maplibre';
 import { useDrawStore } from './drawStore';
+import { expandFeaturePoints, type LngLat } from './featureGeometry';
 import { useMemo } from 'react';
 
 const polygonOnly = ['match', ['get', 'type'], ['polygon', 'rectangle', 'circle'], true, false] as any;
@@ -15,14 +16,25 @@ const fillLayer: LayerProps = {
   },
 };
 
-const lineLayer: LayerProps = {
-  id: 'draw-line',
+const outlineLayer: LayerProps = {
+  id: 'draw-outline',
   type: 'line',
-  filter: ['!=', ['get', 'type'], 'polyline'],
+  filter: polygonOnly,
   paint: {
     'line-color': '#4f8cff',
-    'line-width': 2,
-    'line-opacity': 0.8,
+    'line-width': 3,
+    'line-opacity': 1,
+  },
+};
+
+const outlineSelectedLayer: LayerProps = {
+  id: 'draw-outline-selected',
+  type: 'line',
+  filter: ['all', polygonOnly, ['==', ['get', 'id'], ['literal', '__none__']]] as any,
+  paint: {
+    'line-color': '#00e5ff',
+    'line-width': 5,
+    'line-opacity': 0.95,
   },
 };
 
@@ -37,27 +49,86 @@ const polylineLayer: LayerProps = {
   },
 };
 
-const outlineLayer: LayerProps = {
-  id: 'draw-outline',
+const polylineSelectedLayer: LayerProps = {
+  id: 'draw-polyline-selected',
   type: 'line',
-  filter: polygonOnly,
+  filter: ['all', ['==', ['get', 'type'], 'polyline'], ['==', ['get', 'id'], ['literal', '__none__']]] as any,
   paint: {
-    'line-color': '#4f8cff',
-    'line-width': 3,
-    'line-opacity': 1,
+    'line-color': '#00e5ff',
+    'line-width': 5,
+    'line-opacity': 0.95,
   },
 };
 
-const pointLayer: LayerProps = {
-  id: 'draw-point',
-  type: 'circle',
+const measureLayer: LayerProps = {
+  id: 'draw-measure',
+  type: 'line',
+  filter: ['==', ['get', 'type'], 'measure'],
   paint: {
-    'circle-radius': 5,
+    'line-color': '#26c6da',
+    'line-width': 2,
+    'line-dasharray': [2, 1.5],
+    'line-opacity': 0.9,
+  },
+};
+
+const tempPointLayer: LayerProps = {
+  id: 'draw-temp-points',
+  type: 'circle',
+  filter: ['==', ['get', 'type'], 'vertex'],
+  paint: {
+    'circle-radius': 4,
     'circle-color': '#4f8cff',
-    'circle-stroke-width': 2,
+    'circle-stroke-width': 1.5,
     'circle-stroke-color': '#ffffff',
   },
 };
+
+const editVertexHandleLayer: LayerProps = {
+  id: 'edit-vertices',
+  type: 'circle',
+  filter: ['==', ['get', 'kind'], 'vertex_handle'],
+  paint: {
+    'circle-radius': [
+      'case',
+      ['==', ['get', 'vidx'], ['literal', -2]],
+      8,
+      6,
+    ] as any,
+    'circle-color': ['case', ['==', ['get', 'vidx'], ['literal', -2]], '#00e5ff', '#ffffff'] as any,
+    'circle-stroke-color': '#2979ff',
+    'circle-stroke-width': 2.5,
+    'circle-stroke-opacity': 1,
+  },
+};
+
+const editMidpointLayer: LayerProps = {
+  id: 'edit-midpoints',
+  type: 'circle',
+  filter: ['==', ['get', 'kind'], 'midpoint'],
+  paint: {
+    'circle-radius': 4,
+    'circle-color': '#2979ff',
+    'circle-stroke-color': '#ffffff',
+    'circle-stroke-width': 1.5,
+    'circle-opacity': 0.85,
+  },
+};
+
+const MIDPOINT_MAX_VERTICES = 200;
+
+function featureGeometry(f: NonNullable<ReturnType<typeof useDrawStore.getState>['features'][number]>): GeoJSON.Geometry | null {
+  const pts: LngLat[] =
+    f.type === 'rectangle' || f.type === 'circle' ? expandFeaturePoints(f) : f.points;
+  if (f.type === 'polyline' || f.type === 'measure') {
+    if (pts.length < 2) return null;
+    return { type: 'LineString', coordinates: pts.map((p) => [p.lng, p.lat]) };
+  }
+  if (pts.length < 3) return null;
+  const coords = pts.map((p) => [p.lng, p.lat]);
+  coords.push([pts[0].lng, pts[0].lat]);
+  return { type: 'Polygon', coordinates: [coords] };
+}
 
 function featuresToGeoJSON(
   features: import('./drawStore').DrawFeature[],
@@ -66,74 +137,8 @@ function featuresToGeoJSON(
   const fc: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
   for (const f of features) {
-    if (!f.completed || f.points.length < (f.type === 'waypoint' ? 1 : 2)) continue;
-    let geometry: GeoJSON.Geometry | null = null;
-
-    switch (f.type) {
-      case 'polygon': {
-        const coords = f.points.map((p) => [p.lng, p.lat]);
-        coords.push([f.points[0].lng, f.points[0].lat]);
-        geometry = { type: 'Polygon', coordinates: [coords] };
-        break;
-      }
-      case 'rectangle': {
-        if (f.points.length < 2) break;
-        const [p1, p2] = [f.points[0], f.points[1]];
-        geometry = {
-          type: 'Polygon',
-          coordinates: [[
-            [p1.lng, p1.lat],
-            [p2.lng, p1.lat],
-            [p2.lng, p2.lat],
-            [p1.lng, p2.lat],
-            [p1.lng, p1.lat],
-          ]],
-        };
-        break;
-      }
-      case 'circle': {
-        if (f.points.length < 2) break;
-        const [center, edge] = [f.points[0], f.points[1]];
-        const R = 6371000;
-        const dLat = ((edge.lat - center.lat) * Math.PI) / 180;
-        const dLon = ((edge.lng - center.lng) * Math.PI) / 180;
-        const a = Math.sin(dLat / 2) ** 2 +
-          Math.cos((center.lat * Math.PI) / 180) *
-          Math.cos((edge.lat * Math.PI) / 180) *
-          Math.sin(dLon / 2) ** 2;
-        const radius = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        const pts: number[][] = [];
-        const cosLat = Math.cos((center.lat * Math.PI) / 180);
-        for (let angle = 0; angle <= 360; angle += 10) {
-          const rad = (angle * Math.PI) / 180;
-          const lat = center.lat + (radius / R) * (180 / Math.PI) * Math.cos(rad);
-          const lon = center.lng + (radius / R) * (180 / Math.PI) * Math.sin(rad) / cosLat;
-          pts.push([lon, lat]);
-        }
-        geometry = { type: 'Polygon', coordinates: [pts] };
-        break;
-      }
-      case 'line':
-        if (f.points.length >= 2) {
-          geometry = {
-            type: 'LineString',
-            coordinates: f.points.map((p) => [p.lng, p.lat]),
-          };
-        }
-        break;
-      case 'polyline':
-        if (f.points.length >= 2) {
-          geometry = {
-            type: 'LineString',
-            coordinates: f.points.map((p) => [p.lng, p.lat]),
-          };
-        }
-        break;
-      case 'waypoint':
-        geometry = { type: 'Point', coordinates: [f.points[0].lng, f.points[0].lat] };
-        break;
-    }
-
+    if (!f.completed || f.points.length < 2) continue;
+    const geometry = featureGeometry(f);
     if (geometry) {
       fc.features.push({
         type: 'Feature',
@@ -146,71 +151,15 @@ function featuresToGeoJSON(
 
   if (currentFeature && !currentFeature.completed) {
     const c = currentFeature;
-
-    if (c.type === 'polygon' && c.points.length >= 2) {
-      const coords = c.points.map((p) => [p.lng, p.lat]);
-      coords.push([c.points[0].lng, c.points[0].lat]);
+    const geometry = featureGeometry({ ...c, points: c.points } as any);
+    if (geometry && (c.type !== 'polygon' || c.points.length >= 3)) {
       fc.features.push({
         type: 'Feature',
         id: 'temp',
-        geometry: { type: 'Polygon', coordinates: [coords] },
-        properties: { type: 'polygon', temp: true },
+        geometry,
+        properties: { type: c.type === 'measure' ? 'measure' : c.type, temp: true },
       });
     }
-
-    if (c.type === 'rectangle' && c.points.length >= 2) {
-      const p1 = c.points[0];
-      const p2 = c.points[1];
-      fc.features.push({
-        type: 'Feature', id: 'temp',
-        geometry: {
-          type: 'Polygon',
-          coordinates: [[
-            [p1.lng, p1.lat], [p2.lng, p1.lat],
-            [p2.lng, p2.lat], [p1.lng, p2.lat],
-            [p1.lng, p1.lat],
-          ]],
-        },
-        properties: { type: 'rectangle', temp: true },
-      });
-    }
-
-    if (c.type === 'circle' && c.points.length >= 2) {
-      const [center, edge] = [c.points[0], c.points[1]];
-      const R = 6371000;
-      const dLat = ((edge.lat - center.lat) * Math.PI) / 180;
-      const dLon = ((edge.lng - center.lng) * Math.PI) / 180;
-      const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos((center.lat * Math.PI) / 180) *
-        Math.cos((edge.lat * Math.PI) / 180) *
-        Math.sin(dLon / 2) ** 2;
-      const radius = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      const pts: number[][] = [];
-      const cosLat = Math.cos((center.lat * Math.PI) / 180);
-      for (let angle = 0; angle <= 360; angle += 10) {
-        const rad = (angle * Math.PI) / 180;
-        const lat = center.lat + (radius / R) * (180 / Math.PI) * Math.cos(rad);
-        const lon = center.lng + (radius / R) * (180 / Math.PI) * Math.sin(rad) / cosLat;
-        pts.push([lon, lat]);
-      }
-      fc.features.push({
-        type: 'Feature', id: 'temp',
-        geometry: { type: 'Polygon', coordinates: [pts] },
-        properties: { type: 'circle', temp: true },
-      });
-    }
-
-    if ((c.type === 'line' || c.type === 'polyline') && c.points.length >= 2) {
-      fc.features.push({
-        type: 'Feature', id: 'temp',
-        geometry: {
-          type: 'LineString',
-          coordinates: c.points.map((p) => [p.lng, p.lat]),
-        },
-        properties: { type: c.type, temp: true },
-      });
-    }
-
     for (const pt of c.points) {
       fc.features.push({
         type: 'Feature',
@@ -224,22 +173,100 @@ function featuresToGeoJSON(
   return fc;
 }
 
+function selectedToEditGeoJSON(
+  feature: import('./drawStore').DrawFeature | undefined,
+  selectedVertexIndex: number | null,
+): GeoJSON.FeatureCollection {
+  const fc: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+  if (!feature || !feature.completed) return fc;
+
+  const pts = feature.points;
+
+  pts.forEach((pt, idx) => {
+    fc.features.push({
+      type: 'Feature',
+      id: `h_${idx}`,
+      geometry: { type: 'Point', coordinates: [pt.lng, pt.lat] },
+      properties: { kind: 'vertex_handle', fid: feature.id, vidx: idx, selected: idx === selectedVertexIndex ? 1 : 0 },
+    });
+  });
+
+  if (pts.length <= MIDPOINT_MAX_VERTICES) {
+    const segmentCount = feature.type === 'polyline' ? pts.length - 1 : pts.length;
+    for (let i = 0; i < segmentCount; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      fc.features.push({
+        type: 'Feature',
+        id: `m_${i}`,
+        geometry: {
+          type: 'Point',
+          coordinates: [(a.lng + b.lng) / 2, (a.lat + b.lat) / 2],
+        },
+        properties: { kind: 'midpoint', fid: feature.id, segIdx: i },
+      });
+    }
+  }
+
+  return fc;
+}
+
 export default function DrawLayers() {
   const features = useDrawStore((s) => s.features);
   const currentFeature = useDrawStore((s) => s.currentFeature);
+  const selectedFeatureId = useDrawStore((s) => s.selectedFeatureId);
+  const selectedVertexIndex = useDrawStore((s) => s.selectedVertexIndex);
 
   const geoJSON = useMemo(
     () => featuresToGeoJSON(features, currentFeature),
     [features, currentFeature],
   );
 
+  const editGeoJSON = useMemo(() => {
+    const feature = features.find((f) => f.id === selectedFeatureId);
+    return selectedToEditGeoJSON(feature, selectedVertexIndex);
+  }, [features, selectedFeatureId, selectedVertexIndex]);
+
+  const selectedFilterExpr = ['==', ['get', 'id'], ['literal', selectedFeatureId ?? '__none__']];
+  const selectedOutline = {
+    ...outlineSelectedLayer,
+    filter: ['all', polygonOnly, selectedFilterExpr],
+  } as any;
+  const selectedPolyline = {
+    ...polylineSelectedLayer,
+    filter: ['all', ['==', ['get', 'type'], 'polyline'], selectedFilterExpr],
+  } as any;
+
+  const vertexPaintSelected = {
+    ...editVertexHandleLayer,
+    paint: {
+      ...(editVertexHandleLayer as any).paint,
+      'circle-color': [
+        'case',
+        ['==', ['get', 'vidx'], ['literal', selectedVertexIndex ?? -1]],
+        '#00e5ff',
+        '#ffffff',
+      ],
+    },
+  } as any;
+
   return (
-    <Source id="draw" type="geojson" data={geoJSON}>
-      <Layer {...fillLayer} />
-      <Layer {...lineLayer} />
-      <Layer {...polylineLayer} />
-      <Layer {...pointLayer} />
-      <Layer {...outlineLayer} />
-    </Source>
+    <>
+      <Source id="draw" type="geojson" data={geoJSON}>
+        <Layer {...fillLayer} />
+        <Layer {...outlineLayer} />
+        <Layer {...selectedOutline} />
+        <Layer {...polylineLayer} />
+        <Layer {...selectedPolyline} />
+        <Layer {...measureLayer} />
+        <Layer {...tempPointLayer} />
+      </Source>
+      {selectedFeatureId && (
+        <Source id="draw-edit" type="geojson" data={editGeoJSON}>
+          <Layer {...editMidpointLayer} />
+          <Layer {...vertexPaintSelected} />
+        </Source>
+      )}
+    </>
   );
 }

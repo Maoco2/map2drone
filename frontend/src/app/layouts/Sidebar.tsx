@@ -7,27 +7,57 @@ import ProjectTree from '@/modules/projects/ProjectTree';
 import LayerPanel from './LayerPanel';
 import MissionPanel from '@/modules/missions/MissionPanel';
 import ExportPanel from '@/modules/export/ExportPanel';
+import { useMissionStore } from '@/modules/missions/planningStore';
+import { useSaveMission } from '@/modules/missions/useSaveMission';
+import { proceedWithGuard } from '@/modules/missions/navGuardStore';
 import AdSlot from '@/shared/components/AdSlot';
 
 type Tab = 'projects' | 'basemap' | 'missions' | 'export';
 
-export default function Sidebar() {
+interface SidebarProps {
+  variant?: 'static' | 'drawer';
+  onClose?: () => void;
+}
+
+export default function Sidebar({ variant = 'static', onClose }: SidebarProps) {
   const { activeTab, setActiveTab } = useSidebarStore();
   const { isDark, toggle } = useThemeStore();
-  const { projects, selectedProjectId, selectProject } = useProjectStore();
   const { user, logout } = useAuthStore();
+  const dirty = useMissionStore((s) => s.dirty);
+  const saveMission = useSaveMission();
   const navigate = useNavigate();
 
+  // Fase 17D §9 — leaving the planner via logout is guarded too.
+  const handleLogout = () => {
+    proceedWithGuard({
+      dirty,
+      message: 'Hay cambios sin guardar. Se perderán si cierras sesión sin guardar.',
+      save: () => saveMission(),
+      cleanup: () => {
+        useMissionStore.getState().clear();
+      },
+      proceed: () => {
+        logout();
+        navigate('/');
+      },
+    });
+  };
+
+  // Fase 17E §12 — Spanish tab labels.
   const tabs: { id: Tab; label: string; icon: string }[] = [
-    { id: 'projects', label: 'Projects', icon: '📁' },
-    { id: 'basemap', label: 'Basemap', icon: '🗺️' },
-    { id: 'missions', label: 'Missions', icon: '✈️' },
-    { id: 'export', label: 'Export', icon: '📤' },
+    { id: 'projects', label: 'Proyectos', icon: '📁' },
+    { id: 'basemap', label: 'Mapa base', icon: '🗺️' },
+    { id: 'missions', label: 'Misiones', icon: '✈️' },
+    { id: 'export', label: 'Exportar', icon: '📤' },
   ];
 
   return (
     <aside
-      className="w-72 flex flex-col border-r shrink-0"
+      className={
+        variant === 'static'
+          ? 'w-72 flex flex-col border-r shrink-0 h-full'
+          : 'w-72 max-w-[85vw] h-full flex flex-col border-r'
+      }
       style={{
         backgroundColor: 'var(--color-panel)',
         borderColor: 'var(--color-border)',
@@ -38,13 +68,27 @@ export default function Sidebar() {
           <img src="/icon-map2drone.png" alt="Map2Drone" className="w-6 h-6" />
           <span className="font-semibold text-sm">Map2Drone</span>
         </div>
-        <button
-          onClick={toggle}
-          className="text-xs px-2 py-1 rounded"
-          style={{ backgroundColor: 'var(--color-surface)' }}
-        >
-          {isDark ? '☀️' : '🌙'}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={toggle}
+            aria-label={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+            className="text-xs w-8 h-8 rounded flex items-center justify-center"
+            style={{ backgroundColor: 'var(--color-surface)' }}
+          >
+            {isDark ? '☀️' : '🌙'}
+          </button>
+          {variant === 'drawer' && (
+            <button
+              onClick={onClose}
+              aria-label="Cerrar panel lateral"
+              data-testid="sidebar-close"
+              className="text-xs w-8 h-8 rounded flex items-center justify-center"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex border-b" style={{ borderColor: 'var(--color-border)' }}>
@@ -52,14 +96,15 @@ export default function Sidebar() {
           <button
             key={t.id}
             onClick={() => setActiveTab(t.id)}
-            className="flex-1 py-2 text-xs font-medium transition-colors"
+            aria-label={`Pestaña ${t.label}`}
+            className="flex-1 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f8cff]"
             style={{
               backgroundColor: activeTab === t.id ? 'var(--color-surface)' : 'transparent',
               color: activeTab === t.id ? 'var(--color-text)' : 'var(--color-text-secondary)',
               borderBottom: activeTab === t.id ? '2px solid #4f8cff' : '2px solid transparent',
             }}
           >
-            {t.icon} {t.label}
+            <span aria-hidden="true">{t.icon}</span> {t.label}
           </button>
         ))}
       </div>
@@ -71,12 +116,13 @@ export default function Sidebar() {
         {activeTab === 'export' && <ExportPanel />}
       </div>
       <AdSlot slotId="sidebar-banner" format="horizontal" className="px-2 py-1" />
-      <div className="flex items-center justify-between px-4 py-2 border-t text-xs"
+      <div className="flex items-center justify-between gap-2 px-4 py-2 border-t text-xs"
         style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}>
         <span className="truncate">{user?.full_name || user?.email}</span>
         <button
-          onClick={() => { logout(); navigate('/'); }}
-          className="text-xs px-2 py-1 rounded hover:bg-red-100 hover:text-red-600 transition-colors"
+          onClick={handleLogout}
+          aria-label="Cerrar sesión"
+          className="text-xs px-2 py-1.5 rounded hover:bg-red-100 hover:text-red-600 transition-colors shrink-0"
         >
           Salir
         </button>

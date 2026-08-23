@@ -12,11 +12,11 @@ export default function StatusBar() {
         color: 'var(--color-text-secondary)',
       }}
     >
-      <span>{projects.length} projects</span>
+      <span>{projects.length} {projects.length === 1 ? 'proyecto' : 'proyectos'}</span>
       <span className="mx-3">|</span>
       <span>Map2Drone v0.1.0</span>
       <span className="mx-3">|</span>
-      <span id="coordinate-display">Lat: -- Lon: --</span>
+      <span id="coordinate-display">Lat: — Lon: —</span>
     </div>
   );
 }

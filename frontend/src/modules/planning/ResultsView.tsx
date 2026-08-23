@@ -1,0 +1,157 @@
+import { useMissionStore } from '@/modules/missions/planningStore';
+import type { GridResult } from '@/shared/types/project';
+import {
+  formatOrDash,
+  translateEngineWarning,
+  captureSummaryRows,
+} from './generateRequest';
+import WaypointTable from './WaypointTable';
+import EngineNoticeList, { type EngineNotice } from '@/shared/components/EngineNotice';
+
+function fmt(n: number | null | undefined, digits = 1, unit = ''): string {
+  return formatOrDash(n, (v) => `${Number(v).toFixed(digits)}${unit}`);
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-2 text-xs">
+      <span style={{ color: 'var(--color-text-secondary)' }}>{label}</span>
+      <span className="font-mono" data-testid={`metric-${label}`}>{value}</span>
+    </div>
+  );
+}
+
+/**
+ * Fase 17C — RESULTADOS tab. Every value comes from the engine response;
+ * absent values render as '—', never as invented zeros. Warnings are shown
+ * in operator language with the technical detail preserved.
+ */
+export default function ResultsView() {
+  const gridResult = useMissionStore((s) => s.gridResult);
+  const resultStale = useMissionStore((s) => s.resultStale);
+  const captureMode = useMissionStore((s) => s.captureMode);
+
+  if (!gridResult) return null;
+  const r: GridResult = gridResult;
+
+  const isCorridor = r.corridor_length_m != null;
+  const captureRows = resultStale ? null : captureSummaryRows(captureMode, r.capture_interval);
+  const warnings = r.warnings ?? [];
+  const trWarnings = r.turn_radius_warnings ?? [];
+  const trResult = !resultStale && r.turn_radius_result ? r.turn_radius_result : null;
+
+  // Fase 17E §8 — unified engine notices (Spanish first, technical secondary).
+  const toNotices = (raw: string[]): EngineNotice[] =>
+    raw.map((w) => {
+      const translated = translateEngineWarning(w);
+      return translated
+        ? { level: 'warning' as const, message: translated, technical: w }
+        : { level: 'warning' as const, message: 'Aviso del motor de planificación.', technical: w };
+    });
+  const trNotices = toNotices(trWarnings);
+  const warningNotices = toNotices(warnings);
+
+  return (
+    <div className="space-y-3 p-2 overflow-y-auto" data-testid="results-view">
+      {resultStale && (
+        <div
+          data-testid="stale-banner"
+          className="px-2 py-1.5 rounded text-xs font-medium"
+          style={{ color: '#ff9100', backgroundColor: 'rgba(255,145,0,0.12)' }}
+        >
+          Los parámetros cambiaron después de generar. Estos resultados pueden estar
+          desactualizados: pulsa Regenerar.
+        </div>
+      )}
+
+      <section className="space-y-1">
+        <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Resumen del vuelo</h4>
+        <Metric label="Waypoints" value={String(r.waypoints?.length ?? 0)} />
+        <Metric label="Distancia total" value={fmt(r.total_distance, 0, ' m')} />
+        <Metric
+          label="Duración estimada"
+          value={formatOrDash(r.estimated_time_sec, (v) => {
+            const min = Math.floor(Number(v) / 60);
+            const sec = Math.round(Number(v) % 60);
+            return `${min}m ${sec}s`;
+          })}
+        />
+        <Metric label="Baterías" value={String(r.battery_count ?? '—')} />
+        <Metric label="Velocidad recomendada" value={fmt(r.recommended_speed_ms, 1, ' m/s')} />
+      </section>
+
+      <section className="space-y-1">
+        <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Fotogrametría (calculado)</h4>
+        <Metric label="GSD" value={fmt(resultStale ? null : r.gsd, 1, ' cm/px')} />
+        <Metric
+          label="Footprint"
+          value={
+            resultStale || (r.footprint_width == null && r.footprint_height == null)
+              ? '—'
+              : `${r.footprint_width.toFixed(1)} × ${r.footprint_height.toFixed(1)} m`
+          }
+        />
+        <Metric label="Separación entre líneas" value={fmt(resultStale ? null : r.line_spacing, 1, ' m')} />
+        {!isCorridor && (
+          <>
+            <Metric label="Líneas de vuelo" value={resultStale ? '—' : String(r.num_lines ?? '—')} />
+            <Metric
+              label="Orientación aplicada"
+              value={resultStale ? '—' : formatOrDash(r.sweep_deg, (v) => `${Math.round(Number(v))}°`)}
+            />
+          </>
+        )}
+      </section>
+
+      <section className="space-y-1">
+        <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Captura</h4>
+        <Metric
+          label="Modo de captura"
+          value={{ TIME: 'Por tiempo', DISTANCE: 'Por distancia', NONE: 'Desactivada' }[captureMode]}
+        />
+        {(captureRows ?? [{ label: 'Valores', value: resultStale ? 'desactualizados' : '—' }]).map((row) => (
+          <Metric key={row.label} label={row.label} value={row.value} />
+        ))}
+        <Metric label="Fotos estimadas" value={resultStale ? '—' : String(r.photo_count ?? '—')} />
+      </section>
+
+      {isCorridor && (
+        <section className="space-y-1">
+          <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Corredor</h4>
+          <Metric label="Longitud" value={fmt(r.corridor_length_m, 1, ' m')} />
+          <Metric label="Área" value={fmt(r.corridor_area_m2, 0, ' m²')} />
+        </section>
+      )}
+
+      {trResult && (
+        <section className="space-y-1" data-testid="turn-results">
+          <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Giros</h4>
+          <Metric
+            label="Radio aplicado"
+            value={trResult.mode === 'NONE' ? 'Sin curva' : fmt(trResult.radius_m, 2, ' m')}
+          />
+          <Metric label="Giros" value={String(trResult.turn_count)} />
+          {trWarnings.length > 0 && <EngineNoticeList notices={trNotices} />}
+        </section>
+      )}
+
+      {warnings.length > 0 && (
+        <section className="space-y-1">
+          <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Avisos</h4>
+          <EngineNoticeList notices={warningNotices} />
+        </section>
+      )}
+
+      <section className="space-y-1">
+        <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
+          Waypoints ({r.waypoints?.length ?? 0})
+        </h4>
+        {r.waypoints?.length ? (
+          <WaypointTable waypoints={r.waypoints} />
+        ) : (
+          <div className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>—</div>
+        )}
+      </section>
+    </div>
+  );
+}

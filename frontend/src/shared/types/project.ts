@@ -62,6 +62,8 @@ export interface Waypoint {
   action_param?: number;
   elevation_msnm?: number;
   agl?: number;
+  /** Fase 17B — curve size (m) emitted by the Turn Radius Engine; display-only. */
+  curve_size_m?: number;
 }
 
 export interface PhotoPoint {

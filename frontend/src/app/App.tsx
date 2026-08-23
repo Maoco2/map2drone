@@ -19,6 +19,11 @@ export default function App() {
             <Route element={<MainLayout />}>
               <Route path="/projects" element={<ProjectPage />} />
               <Route path="/projects/:projectId" element={<ProjectPage />} />
+              {/* Fase 17D — canonical deep link */}
+              <Route
+                path="/projects/:projectId/missions/:missionId"
+                element={<ProjectPage />}
+              />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

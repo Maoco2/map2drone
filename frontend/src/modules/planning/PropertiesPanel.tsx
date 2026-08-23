@@ -2,73 +2,94 @@ import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/utils/api';
 import { useDrawStore, nextId } from '@/modules/map/drawStore';
-import type { DrawFeature } from '@/modules/map/drawStore';
 import { useMapStore } from '@/modules/map/store';
 import { useMissionStore } from '@/modules/missions/planningStore';
+import { expandFeaturePoints, polygonAreaM2 } from '@/modules/map/featureGeometry';
 import { useSidebarStore } from '@/app/layouts/sidebarStore';
 import { useProjectStore } from '@/modules/projects/store';
 import { useMissionListStore } from '@/modules/missions/missionListStore';
+import {
+  applyDraftToStores,
+  clearDraft,
+  useDraftRecoveryStore,
+} from '@/modules/missions/draftStore';
 import { useSaveMission } from '@/modules/missions/useSaveMission';
 import type { Drone, Camera } from '@/shared/types/project';
-import { computeLiveCapture } from '@/shared/utils/captureInterval';
-import { buildTurnRadiusConfig, missionTypeLabel } from '@/shared/utils/turnRadius';
+import {
+  buildTurnRadiusConfig,
+  missionTypeLabel,
+} from '@/shared/utils/turnRadius';
 import { useTurnRadiusStore } from './turnRadiusStore';
-import CaptureIntervalCard from './CaptureIntervalCard';
 import TurnRadiusPanel from './TurnRadiusPanel';
+import CaptureModeCard from './CaptureModeCard';
+import ResultsView from './ResultsView';
 import AdSlot from '@/shared/components/AdSlot';
+import {
+  buildGridRequest,
+  buildCorridorRequest,
+  formatOrDash,
+  normalizeRotationDeg,
+} from './generateRequest';
+import { plannerUiStateOf, PLANNER_UI_STATE_META } from './plannerStates';
 
-function getPolygonPoints(f: DrawFeature): { lng: number; lat: number }[] {
-  if (f.type === 'rectangle' && f.points.length >= 2) {
-    const [p1, p2] = [f.points[0], f.points[1]];
-    return [
-      { lng: p1.lng, lat: p1.lat },
-      { lng: p2.lng, lat: p1.lat },
-      { lng: p2.lng, lat: p2.lat },
-      { lng: p1.lng, lat: p2.lat },
-    ];
-  }
-  if (f.type === 'circle' && f.points.length >= 2) {
-    const [center, edge] = [f.points[0], f.points[1]];
-    const R = 6371000;
-    const dLat = ((edge.lat - center.lat) * Math.PI) / 180;
-    const dLon = ((edge.lng - center.lng) * Math.PI) / 180;
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos((center.lat * Math.PI) / 180) * Math.cos((edge.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-    const radius = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const pts: { lng: number; lat: number }[] = [];
-    const cosLat = Math.cos((center.lat * Math.PI) / 180);
-    for (let angle = 0; angle <= 360; angle += 10) {
-      const rad = (angle * Math.PI) / 180;
-      pts.push({
-        lng: center.lng + (radius / R) * (180 / Math.PI) * Math.sin(rad) / cosLat,
-        lat: center.lat + (radius / R) * (180 / Math.PI) * Math.cos(rad),
-      });
-    }
-    return pts;
-  }
-  return f.points;
+/**
+ * Fase 17D §6 — recovery offer. A newer local draft exists for this mission;
+ * recovery is always explicit (Recuperar | Descartar), never silent.
+ */
+function DraftRecoveryBanner() {
+  const offer = useDraftRecoveryStore((s) => s.offer);
+  const setOffer = useDraftRecoveryStore((s) => s.setOffer);
+  const projectId = useProjectStore((s) => s.selectedProjectId);
+  const missionId = useMissionListStore((s) => s.selectedMissionId);
+  if (!offer || !projectId || !missionId) return null;
+
+  return (
+    <div
+      data-testid="draft-recovery"
+      className="mx-3 mt-3 p-2 rounded text-xs space-y-2"
+      style={{ border: '1px solid #ffb74d', backgroundColor: 'rgba(255,183,77,0.12)' }}
+    >
+      <div className="font-medium" style={{ color: 'var(--color-text)' }}>
+        Hay cambios sin guardar de una sesión anterior
+      </div>
+      <div className="flex gap-2">
+        <button
+          data-testid="draft-recover"
+          onClick={() => {
+            applyDraftToStores(offer);
+            setOffer(null);
+          }}
+          className="flex-1 py-1 rounded font-medium text-white"
+          style={{ backgroundColor: '#4f8cff' }}
+        >
+          Recuperar
+        </button>
+        <button
+          data-testid="draft-discard"
+          onClick={() => {
+            clearDraft(projectId, missionId);
+            setOffer(null);
+          }}
+          className="flex-1 py-1 rounded border font-medium"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            color: 'var(--color-text)',
+          }}
+        >
+          Descartar
+        </button>
+      </div>
+    </div>
+  );
 }
 
-function polygonAreaM2(points: { lng: number; lat: number }[]): number {
-  if (points.length < 3) return 0;
-  const lats = points.map((p) => p.lat);
-  const lngs = points.map((p) => p.lng);
-  const centerLat = (Math.min(...lats) + Math.max(...lats)) / 2;
-  const degToM = 111320;
-  const cosLat = Math.cos((centerLat * Math.PI) / 180);
-  const pts = points.map((p) => ({
-    x: (p.lng - (Math.min(...lngs) + Math.max(...lngs)) / 2) * degToM * cosLat,
-    y: (p.lat - centerLat) * degToM,
-  }));
-  let area = 0;
-  const n = pts.length;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    area += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
-  }
-  return Math.abs(area) / 2;
+interface PropertiesPanelProps {
+  /** Present only in the responsive drawer (17E) — shows a close button. */
+  onClose?: () => void;
 }
 
-export default function PropertiesPanel() {
+export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
   const { data: drones } = useQuery({ queryKey: ['drones'], queryFn: api.drones.list });
   const { data: cameras } = useQuery({ queryKey: ['cameras'], queryFn: api.cameras.list });
 
@@ -77,31 +98,26 @@ export default function PropertiesPanel() {
     droneId, altitude, overlapFrontal, overlapLateral,
     gridResult, generating, error, altitudeMode,
     missionVariant, widthLeft, widthRight,
+    captureMode, gridType, gridRotationDeg,
+    dirty, resultStale,
     setDroneId, setAltitude, setOverlapFrontal, setOverlapLateral,
     setGridResult, setGenerating, setError, setAltitudeMode,
     setMissionVariant, setWidthLeft, setWidthRight,
+    setGridType, setGridRotationDeg,
   } = useMissionStore();
   const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
+  const selectedProject = useProjectStore((s) => s.projects.find((p) => p.id === s.selectedProjectId));
   const fetchMissions = useMissionListStore((s) => s.fetchMissions);
-  const turnRadiusResult = useTurnRadiusStore((s) => s.result);
   const saveMission = useSaveMission();
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [tab, setTab] = useState<'plan' | 'results'>('plan');
   const selectedMission = useMissionListStore((s) => s.missions.find((m) => m.id === s.selectedMissionId));
-  const dirty = useMissionStore((s) => s.dirty);
 
   const [selectedMfr, setSelectedMfr] = useState('');
-  const [gridType, setGridType] = useState<'simple' | 'cross'>('simple');
   const [importingFile, setImportingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [captureSnapshot, setCaptureSnapshot] = useState<{
-    altitude: number;
-    overlapFrontal: number;
-    overlapLateral: number;
-    droneId: string;
-    altitudeMode: string;
-    missionVariant: string;
-  } | null>(null);
+
   const manufacturers = useMemo(() => {
     if (!drones) return [];
     return [...new Set(drones.map((d: Drone) => d.manufacturer))].sort();
@@ -131,36 +147,12 @@ export default function PropertiesPanel() {
     [cameras, drone],
   );
 
-  // Lightweight live mirror of the backend capture-interval engine (no GIS calls).
-  const liveCapture = useMemo(() => {
-    if (!camera || !drone) return null;
-    return computeLiveCapture({
-      altitude: Number(altitude),
-      camera,
-      drone,
-      frontOverlap: Number(overlapFrontal),
-      terrainFollow: altitudeMode === 'ground',
-    });
-  }, [camera, drone, altitude, overlapFrontal, altitudeMode]);
-
-  // Right after Generate the backend block is authoritative (it applies the
-  // terrain-follow conservative minimum footprint). Once any input that feeds
-  // the capture interval changes, the backend block is stale -> live mirror.
-  const backendCapture = useMemo(() => {
-    if (!gridResult?.capture_interval || !captureSnapshot) return null;
-    const same =
-      Number(altitude) === captureSnapshot.altitude &&
-      Number(overlapFrontal) === captureSnapshot.overlapFrontal &&
-      Number(overlapLateral) === captureSnapshot.overlapLateral &&
-      (droneId ?? '') === captureSnapshot.droneId &&
-      altitudeMode === captureSnapshot.altitudeMode &&
-      missionVariant === captureSnapshot.missionVariant;
-    return same ? gridResult.capture_interval : null;
-  }, [gridResult, captureSnapshot, altitude, overlapFrontal, overlapLateral, droneId, altitudeMode, missionVariant]);
+  // Fase 17C — cascade summary + explicit missing-camera state.
+  const missingCamera = Boolean(droneId && drone && !drone.camera_id);
 
   const polygonPoints = useMemo(() => {
     if (!lastFeature) return null;
-    return getPolygonPoints(lastFeature);
+    return expandFeaturePoints(lastFeature);
   }, [lastFeature]);
 
   const polygonArea = useMemo(() => {
@@ -169,13 +161,22 @@ export default function PropertiesPanel() {
     return { m2: areaM2, ha: areaM2 / 10000 };
   }, [polygonPoints]);
 
+  const status = plannerUiStateOf({
+    hasGeometry:
+      missionVariant === 'corridor'
+        ? features.some((f) => f.type === 'polyline' && f.completed && f.points.length >= 2)
+        : !!lastFeature,
+    hasResult: !!gridResult,
+    dirty,
+    resultStale,
+    generating,
+    saving,
+    error,
+  });
+  const statusMeta = PLANNER_UI_STATE_META[status];
+
   const handleGenerate = useCallback(async () => {
-    if (!droneId) return;
-    const drone = drones?.find((d: Drone) => d.id === droneId);
-    if (!drone || !drone.camera_id) {
-      setError('Selected drone has no associated camera');
-      return;
-    }
+    if (!droneId || !drone || !drone.camera_id) return;
     setGenerating(true);
     setError(null);
     try {
@@ -208,74 +209,54 @@ export default function PropertiesPanel() {
           }
         }
         if (!lineFeature) {
-          setError('Draw the corridor centerline first using the Polyline tool');
+          setError('Traza primero la línea central con la herramienta Polilínea');
           setGenerating(false);
           return;
         }
-        const centerline: GeoJSON.LineString = {
-          type: 'LineString',
-          coordinates: lineFeature.points.map((p) => [p.lng, p.lat]),
-        };
-        const result = await api.planning.corridor({
-          centerline,
-          width_left: Number(widthLeft),
-          width_right: Number(widthRight),
-          altitude: Number(altitude),
-          overlap_frontal: Number(overlapFrontal),
-          overlap_lateral: Number(overlapLateral),
-          drone_id: droneId,
-          project_id: selectedProjectId || undefined,
-          altitude_mode: altitudeMode,
-          ...(turnRadiusConfig ? { turn_radius: turnRadiusConfig } : {}),
-        });
-        setGridResult(result);
-        setCaptureSnapshot({
+        const body = buildCorridorRequest({
+          centerlinePoints: lineFeature.points,
+          widthLeft: Number(widthLeft),
+          widthRight: Number(widthRight),
           altitude: Number(altitude),
           overlapFrontal: Number(overlapFrontal),
           overlapLateral: Number(overlapLateral),
-          droneId: droneId ?? '',
+          droneId,
+          projectId: selectedProjectId,
           altitudeMode,
-          missionVariant,
+          captureMode,
+          turnRadius: turnRadiusConfig ?? undefined,
         });
+        const result = await api.planning.corridor(body);
+        setGridResult(result);
         fetchMissions();
+        setTab('results');
         return;
       }
 
-      if (!lastFeature || !polygonPoints) return;
-      const coords = polygonPoints.map((p) => [p.lng, p.lat]);
-      coords.push([polygonPoints[0].lng, polygonPoints[0].lat]);
-      const polygon: GeoJSON.Polygon = {
-        type: 'Polygon',
-        coordinates: [coords],
-      };
-      const baseReq: any = {
-        polygon,
-        altitude: Number(altitude),
-        overlap_frontal: Number(overlapFrontal),
-        overlap_lateral: Number(overlapLateral),
-        drone_id: droneId,
-        project_id: selectedProjectId || undefined,
-        grid_type: gridType,
-        altitude_mode: altitudeMode,
-        ...(turnRadiusConfig ? { turn_radius: turnRadiusConfig } : {}),
-      };
-      const result = await api.planning.grid(baseReq);
-      setGridResult(result);
-      setCaptureSnapshot({
+      if (!polygonPoints) return;
+      const body = buildGridRequest({
+        polygonPoints,
         altitude: Number(altitude),
         overlapFrontal: Number(overlapFrontal),
         overlapLateral: Number(overlapLateral),
-        droneId: droneId ?? '',
+        droneId,
+        projectId: selectedProjectId,
+        gridType,
         altitudeMode,
-        missionVariant,
+        captureMode,
+        rotationDeg: gridRotationDeg,
+        turnRadius: turnRadiusConfig ?? undefined,
       });
+      const result = await api.planning.grid(body);
+      setGridResult(result);
       fetchMissions();
+      setTab('results');
     } catch (err: any) {
-      setError(err.message || 'Mission generation failed');
+      setError(err.message || 'Error al generar la misión');
     } finally {
       setGenerating(false);
     }
-  }, [drones, droneId, altitude, overlapFrontal, overlapLateral, lastFeature, polygonPoints, selectedProjectId, gridType, altitudeMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
+  }, [droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
 
   const handleOpenExport = useCallback(() => {
     useSidebarStore.getState().setActiveTab('export');
@@ -285,7 +266,7 @@ export default function PropertiesPanel() {
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
     const allowed = ['geojson', 'json', 'kml', 'kmz', 'shp', 'gpkg'];
     if (!allowed.includes(ext)) {
-      setError(`Unsupported format: .${ext}`);
+      setError(`Formato no soportado: .${ext}`);
       return;
     }
     setImportingFile(true);
@@ -295,7 +276,7 @@ export default function PropertiesPanel() {
       const coords = parsed.centerline?.coordinates ?? [];
       const pts = coords.map((c) => ({ lng: Number(c[0]), lat: Number(c[1]) }));
       if (pts.length < 2) {
-        setError('No centerline found in the file');
+        setError('No se encontró una línea central en el archivo');
         return;
       }
       const drawStore = useDrawStore.getState();
@@ -319,13 +300,19 @@ export default function PropertiesPanel() {
         );
       }
     } catch (err: any) {
-      setError(err.message || 'Corridor import failed');
+      setError(err.message || 'Error al importar el corredor');
     } finally {
       setImportingFile(false);
     }
   }, [setGridResult, setError]);
 
-  const field = (label: string, value: string | number, onChange: (v: any) => void, opts?: { min?: number; max?: number; step?: number }) => (
+  const field = (
+    label: string,
+    value: string | number,
+    onChange: (v: any) => void,
+    opts?: { min?: number; max?: number; step?: number },
+    tag?: 'input' | 'calc',
+  ) => (
     <div className="flex items-center gap-2">
       <label className="text-xs shrink-0 w-28" style={{ color: 'var(--color-text-secondary)' }}>
         {label}
@@ -337,359 +324,429 @@ export default function PropertiesPanel() {
         className="flex-1 px-2 py-1 text-xs rounded border outline-none"
         style={{
           backgroundColor: 'var(--color-surface)',
-          borderColor: 'var(--color-border)',
+          borderColor: tag === 'calc' ? 'rgba(79,140,255,0.45)' : 'var(--color-border)',
           color: 'var(--color-text)',
+          ...(tag === 'calc' ? { pointerEvents: 'none' as const, opacity: 0.9 } : {}),
         }}
         {...opts}
       />
     </div>
   );
 
+  const sectionTitle = (t: string) => (
+    <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>{t}</div>
+  );
+
+  const toggleBtn = (active: boolean, onClick: () => void, label: string, key?: string) => (
+    <button
+      key={key}
+      onClick={onClick}
+      className={`flex-1 py-1.5 text-xs rounded font-medium border transition-colors ${
+        active ? 'text-white' : 'opacity-70 hover:opacity-100'
+      }`}
+      style={{
+        backgroundColor: active ? '#4f8cff' : 'var(--color-surface)',
+        borderColor: 'var(--color-border)',
+        color: active ? '#fff' : 'var(--color-text)',
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  const canGenerate = Boolean(droneId && drone?.camera_id &&
+    (missionVariant === 'corridor' || lastFeature));
+  const isStale = Boolean(gridResult && resultStale);
+
   return (
     <aside
-      className="w-72 flex flex-col border-l shrink-0 overflow-y-auto"
+      className={`${onClose ? 'w-full' : 'w-72'} h-full flex flex-col border-l shrink-0 overflow-hidden`}
       style={{
         backgroundColor: 'var(--color-panel)',
         borderColor: 'var(--color-border)',
       }}
     >
-      <div className="px-4 py-3 border-b text-xs font-semibold" style={{ borderColor: 'var(--color-border)' }}>
-        Mission Properties
+      {/* Header — Fase 17E §3 compact context: Proyecto › Misión · tipo · estado */}
+      <div className="px-3 py-2.5 border-b" style={{ borderColor: 'var(--color-border)' }}>
+        <div className="flex items-start justify-between gap-2">
+          <div
+            className="min-w-0 text-[11px] truncate"
+            style={{ color: 'var(--color-text-secondary)' }}
+            data-testid="planner-context"
+          >
+            {selectedProject?.name ?? 'Sin proyecto'}
+            {selectedMission && (
+              <>
+                {' › '}
+                <span className="font-medium" style={{ color: 'var(--color-text)' }}>
+                  {selectedMission.name}
+                </span>
+              </>
+            )}
+          </div>
+          {onClose && (
+            <button
+              onClick={onClose}
+              aria-label="Cerrar panel del plan"
+              data-testid="inspector-close"
+              className="shrink-0 w-7 h-7 -mt-0.5 -mr-1 rounded flex items-center justify-center text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f8cff]"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        {selectedMission && (
+          <div className="flex items-center gap-2 mt-1 text-[11px]">
+            <span
+              className="font-medium"
+              style={{
+                padding: '0 6px',
+                borderRadius: 9999,
+                color: '#4f8cff',
+                backgroundColor: 'rgba(79,140,255,0.12)',
+              }}
+            >
+              {missionVariant === 'corridor' ? 'Corredor' : 'Área'}
+            </span>
+            <span
+              data-testid="mission-status"
+              className="font-medium truncate"
+              style={{ color: statusMeta.color }}
+            >
+              {statusMeta.label}
+            </span>
+          </div>
+        )}
       </div>
 
-      {selectedMission && (
-        <div className="px-4 py-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
-          <div className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{selectedMission.name}</div>
-          <div className="text-xs" style={{ color: dirty ? '#ffb74d' : 'var(--color-text-secondary)' }}>
-            {missionVariant === 'corridor' ? 'Corredor' : 'Área'} · {dirty ? 'Cambios sin guardar' : 'Guardada ✓'}
-          </div>
-        </div>
-      )}
+      <DraftRecoveryBanner />
 
-      <div className="p-3 space-y-3">
-        <div className="space-y-2">
-          <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>Mission Type</div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setMissionVariant('grid')}
-              className={`flex-1 py-1.5 text-xs rounded font-medium border transition-colors ${
-                missionVariant === 'grid'
-                  ? 'text-white'
-                  : 'opacity-70 hover:opacity-100'
-              }`}
-              style={{
-                backgroundColor: missionVariant === 'grid' ? '#4f8cff' : 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: missionVariant === 'grid' ? '#fff' : 'var(--color-text)',
-              }}
-            >
-              Area Grid
-            </button>
-            <button
-              onClick={() => setMissionVariant('corridor')}
-              className={`flex-1 py-1.5 text-xs rounded font-medium border transition-colors ${
-                missionVariant === 'corridor'
-                  ? 'text-white'
-                  : 'opacity-70 hover:opacity-100'
-              }`}
-              style={{
-                backgroundColor: missionVariant === 'corridor' ? '#4f8cff' : 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: missionVariant === 'corridor' ? '#fff' : 'var(--color-text)',
-              }}
-            >
-              Linear Corridor
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>Aeronave</div>
-          <select
-            value={selectedMfr}
-            onChange={(e) => {
-              setSelectedMfr(e.target.value);
-              setDroneId('');
-            }}
-            className="w-full px-2 py-1.5 text-xs rounded border outline-none"
-            style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
-          >
-            <option value="">Select manufacturer</option>
-            {manufacturers.map((mfr: string) => (
-              <option key={mfr} value={mfr}>{mfr}</option>
-            ))}
-          </select>
-          <select
-            value={droneId}
-            onChange={(e) => setDroneId(e.target.value)}
-            className="w-full px-2 py-1.5 text-xs rounded border outline-none"
-            style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
-            disabled={!selectedMfr}
-          >
-            <option value="">Select model</option>
-            {filteredDrones.map((d: Drone) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
-          </select>
-          {droneId && drones && (() => {
-            const d = drones.find((x: Drone) => x.id === droneId);
-            return d && d.camera_id ? (
-              <div className="text-xs px-1" style={{ color: 'var(--color-text-secondary)' }}>
-                Camera: {cameras?.find((c: Camera) => c.id === d.camera_id)?.name ?? d.camera_id}
-              </div>
-            ) : null;
-          })()}
-        </div>
-
-        <div className="space-y-2">
-          <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>Flight Parameters</div>
-          {field('Altitude (m)', altitude, setAltitude, { min: 10, max: 500, step: 5 })}
-          {field('Overlap Frontal %', overlapFrontal, setOverlapFrontal, { min: 50, max: 95, step: 1 })}
-          {field('Overlap Lateral %', overlapLateral, setOverlapLateral, { min: 30, max: 90, step: 1 })}
-        </div>
-
-        {missionVariant === 'corridor' && (
-          <div className="space-y-2">
-            <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>Corridor Width</div>
-            {field('Width Left (m)', widthLeft, setWidthLeft, { min: 1, max: 10000, step: 1 })}
-            {field('Width Right (m)', widthRight, setWidthRight, { min: 1, max: 10000, step: 1 })}
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={importingFile}
-              className="w-full py-1.5 text-xs rounded font-medium border transition-colors disabled:opacity-40 hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: 'var(--color-text)',
-              }}
-            >
-              {importingFile ? 'Importing...' : '📂 Import centerline file'}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              hidden
-              accept=".geojson,.json,.kml,.kmz,.shp,.gpkg"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleImportFile(f);
-                e.target.value = '';
-              }}
-            />
-            <div className="text-[10px] px-1 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-              Import shows the centerline on the map (KML, KMZ, GeoPackage, GeoJSON, Shapefile)
-              and zooms to it — the flight plan is generated only when you press Generate. You can
-              also draw it with the <b>Polyline</b> tool (〰 icon, above Measure).
-            </div>
-          </div>
-        )}
-
-        {missionVariant === 'grid' && (
-          <div className="space-y-2">
-            <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>Grid Options</div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setGridType('simple')}
-              className={`flex-1 py-1.5 text-xs rounded font-medium border transition-colors ${
-                gridType === 'simple'
-                  ? 'text-white'
-                  : 'opacity-70 hover:opacity-100'
-              }`}
-              style={{
-                backgroundColor: gridType === 'simple' ? '#4f8cff' : 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: gridType === 'simple' ? '#fff' : 'var(--color-text)',
-              }}
-            >
-              Simple Grid
-            </button>
-            <button
-              onClick={() => setGridType('cross')}
-              className={`flex-1 py-1.5 text-xs rounded font-medium border transition-colors ${
-                gridType === 'cross'
-                  ? 'text-white'
-                  : 'opacity-70 hover:opacity-100'
-              }`}
-              style={{
-                backgroundColor: gridType === 'cross' ? '#4f8cff' : 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: gridType === 'cross' ? '#fff' : 'var(--color-text)',
-              }}
-            >
-              Cross Grid
-            </button>
-          </div>
-        </div>
-        )}
-
-        <div className="space-y-2">
-          <div className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>Altitude Mode</div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setAltitudeMode('takeoff')}
-              className={`flex-1 py-1.5 text-xs rounded font-medium border transition-colors ${
-                altitudeMode === 'takeoff' ? 'text-white' : 'opacity-70 hover:opacity-100'
-              }`}
-              style={{
-                backgroundColor: altitudeMode === 'takeoff' ? '#4f8cff' : 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: altitudeMode === 'takeoff' ? '#fff' : 'var(--color-text)',
-              }}
-            >
-              Takeoff
-            </button>
-            <button
-              onClick={() => setAltitudeMode('ground')}
-              className={`flex-1 py-1.5 text-xs rounded font-medium border transition-colors ${
-                altitudeMode === 'ground' ? 'text-white' : 'opacity-70 hover:opacity-100'
-              }`}
-              style={{
-                backgroundColor: altitudeMode === 'ground' ? '#4f8cff' : 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: altitudeMode === 'ground' ? '#fff' : 'var(--color-text)',
-              }}
-            >
-              Ground (AGL)
-            </button>
-          </div>
-        </div>
-
-        {missionVariant === 'corridor' ? (
-          <div className="text-xs space-y-1" style={{ color: 'var(--color-text-secondary)' }}>
-            <div>
-              Centerline:{' '}
-              {features.filter((f) => f.type === 'polyline' && f.completed && f.points.length >= 2).length > 0
-                ? 'drawn'
-                : useDrawStore.getState().currentFeature?.type === 'polyline' && (useDrawStore.getState().currentFeature?.points.length ?? 0) >= 2
-                  ? 'in progress'
-                  : 'not drawn yet'}
-            </div>
-          </div>
-        ) : (
-          <div className="text-xs space-y-1" style={{ color: 'var(--color-text-secondary)' }}>
-            <div>Polygon: {polygonPoints ? `${polygonPoints.length} vertices` : 'none drawn'}</div>
-            {polygonArea && (
-              <div>
-                Area: <span className="font-mono">{polygonArea.m2.toFixed(0)} m²</span>
-                {' '}(<span className="font-mono">{polygonArea.ha.toFixed(2)} ha</span>)
-              </div>
-            )}
-          </div>
-        )}
-
-        <button
-          onClick={handleGenerate}
-          disabled={generating || (missionVariant === 'corridor' ? !droneId : (!lastFeature || !droneId))}
-          className="w-full py-2 text-xs rounded font-medium text-white transition-opacity disabled:opacity-40 hover:opacity-90"
-          style={{ backgroundColor: '#4f8cff' }}
-        >
-          {generating ? 'Generating...' : missionVariant === 'corridor' ? 'Generate Corridor' : `Generate ${gridType === 'cross' ? 'Cross ' : ''}Grid`}
-        </button>
-
-        <button
-          onClick={async () => {
-            setSaving(true);
-            setSavedMsg(null);
-            try {
-              await saveMission();
-              setSavedMsg('Guardada ✓');
-            } catch {
-              setSavedMsg('Error al guardar');
-            } finally {
-              setSaving(false);
-            }
-          }}
-          disabled={saving}
-          className="w-full py-2 text-xs rounded font-medium text-white transition-opacity disabled:opacity-40 hover:opacity-90"
-          style={{ backgroundColor: '#00c853' }}
-        >
-          {saving ? 'Guardando…' : 'Save Mission'}
-        </button>
-        {savedMsg && (
-          <div
-            className="text-xs"
+      {/* Tabs PLAN | RESULTADOS */}
+      <div className="flex border-b" style={{ borderColor: 'var(--color-border)' }}>
+        {(['plan', 'results'] as const).map((t) => (
+          <button
+            key={t}
+            data-testid={`tab-${t}`}
+            onClick={() => setTab(t)}
+            disabled={t === 'results' && !gridResult}
+            className="flex-1 py-2 text-xs font-semibold transition-colors disabled:opacity-30"
             style={{
-              color: savedMsg === 'Guardada ✓' ? '#00c853' : savedMsg === 'Error al guardar' ? '#ff5252' : 'var(--color-text-secondary)',
+              borderBottom: tab === t ? '2px solid #4f8cff' : '2px solid transparent',
+              color: tab === t ? '#4f8cff' : 'var(--color-text-secondary)',
+              backgroundColor: 'transparent',
             }}
           >
-            {savedMsg}
-          </div>
-        )}
+            {t === 'plan' ? 'PLAN' : 'RESULTADOS'}
+          </button>
+        ))}
+      </div>
 
-        {error && (
-          <div className="text-xs p-2 rounded" style={{ color: '#ff5252', backgroundColor: 'rgba(255,82,82,0.1)' }}>
-            {error}
-          </div>
-        )}
-
-        {gridResult && (
-          <>
-            <div className="space-y-1.5 p-2 rounded text-xs" style={{ backgroundColor: 'var(--color-surface)' }}>
-              <div className="font-medium mb-1" style={{ color: 'var(--color-text-secondary)' }}>Grid Results</div>
-              <div className="flex justify-between"><span>GSD:</span><span className="font-mono">{gridResult.gsd.toFixed(2)} cm/px</span></div>
-              <div className="flex justify-between"><span>Footprint:</span><span className="font-mono">{gridResult.footprint_width.toFixed(1)} x {gridResult.footprint_height.toFixed(1)} m</span></div>
-              <div className="flex justify-between"><span>Line spacing:</span><span className="font-mono">{gridResult.line_spacing.toFixed(1)} m</span></div>
-              <div className="flex justify-between"><span>Photo spacing:</span><span className="font-mono">{gridResult.photo_spacing.toFixed(1)} m</span></div>
-              {gridResult.corridor_length_m != null && (
-                <div className="flex justify-between"><span>Corridor length:</span><span className="font-mono">{gridResult.corridor_length_m.toFixed(0)} m</span></div>
-              )}
-              {gridResult.corridor_area_m2 != null && (
-                <div className="flex justify-between"><span>Corridor area:</span><span className="font-mono">{gridResult.corridor_area_m2.toFixed(0)} m²</span></div>
-              )}
-              {(gridResult as any).import_source && (
-                <div className="flex justify-between"><span>Source:</span><span className="font-mono">{(gridResult as any).import_format} · {(gridResult as any).import_source}</span></div>
-              )}
-              <div className="flex justify-between"><span>Distance:</span><span className="font-mono">{gridResult.total_distance.toFixed(0)} m</span></div>
-              <div className="flex justify-between"><span>Photos:</span><span className="font-mono">{gridResult.photo_count}</span></div>
-              <div className="flex justify-between"><span>Speed:</span><span className="font-mono">{gridResult.recommended_speed_ms?.toFixed(1)} m/s</span></div>
-              <div className="flex justify-between"><span>Time:</span><span className="font-mono">{Math.round(gridResult.estimated_time_sec / 60)} min</span></div>
-              <div className="flex justify-between"><span>Batteries:</span><span className="font-mono">{gridResult.battery_count}</span></div>
-              <div className="flex justify-between"><span>Waypoints:</span><span className="font-mono">{gridResult.waypoints.length}</span></div>
-              {turnRadiusResult && turnRadiusResult.status !== 'NONE' && (
-                <div className="flex justify-between">
-                  <span>RADIO DE GIRO:</span>
-                  <span className="font-mono">{turnRadiusResult.radius_m.toFixed(1)} m</span>
-                </div>
-              )}
-              {gridResult.geometry && (
-                <div className="text-[10px] pt-1" style={{ color: 'var(--color-text-secondary)' }}>
-                  CRS: {gridResult.geometry.crs_name} (EPSG:{gridResult.geometry.epsg_out})
-                </div>
-              )}
-            </div>
-
-            {gridResult.warnings && gridResult.warnings.length > 0 && (
-              <div className="text-[10px] p-2 rounded space-y-1" style={{ color: '#f57c00', backgroundColor: 'rgba(245,124,0,0.1)' }}>
-                {gridResult.warnings.map((w, i) => (
-                  <div key={i}>⚠ {w}</div>
-                ))}
+      <div className="flex-1 overflow-y-auto min-h-0">
+        {tab === 'results' ? (
+          <ResultsView />
+        ) : (
+          <div className="p-3 space-y-3">
+            {/* ── Misión ─────────────────────────────────────────── */}
+            <section className="space-y-2">
+              {sectionTitle('Misión')}
+              <div className="flex gap-2">
+                {toggleBtn(missionVariant === 'grid', () => setMissionVariant('grid'), 'Área', 'grid')}
+                {toggleBtn(missionVariant === 'corridor', () => setMissionVariant('corridor'), 'Corredor', 'corridor')}
               </div>
+            </section>
+
+            {/* ── Aeronave / cámara (cascada) ────────────────────── */}
+            <section className="space-y-2" data-testid="aircraft-section">
+              {sectionTitle('Aeronave y cámara')}
+              <select
+                value={selectedMfr}
+                onChange={(e) => {
+                  setSelectedMfr(e.target.value);
+                  setDroneId('');
+                }}
+                className="w-full px-2 py-1.5 text-xs rounded border outline-none"
+                style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
+              >
+                <option value="">Fabricante</option>
+                {manufacturers.map((mfr: string) => (
+                  <option key={mfr} value={mfr}>{mfr}</option>
+                ))}
+              </select>
+              <select
+                value={droneId}
+                onChange={(e) => setDroneId(e.target.value)}
+                className="w-full px-2 py-1.5 text-xs rounded border outline-none"
+                style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
+                disabled={!selectedMfr}
+              >
+                <option value="">Modelo</option>
+                {filteredDrones.map((d: Drone) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
+              {/* Compact cascade summary — single source, no duplicated profiles */}
+              {missingCamera ? (
+                <div
+                  data-testid="missing-camera"
+                  className="text-xs px-2 py-1.5 rounded leading-snug"
+                  style={{ color: '#ffb74d', backgroundColor: 'rgba(255,183,77,0.12)' }}
+                >
+                  Esta aeronave no tiene cámara asociada en el catálogo. Selecciona otro modelo o registra una cámara para poder generar.
+                </div>
+              ) : drone && camera ? (
+                <div className="text-xs px-1" style={{ color: 'var(--color-text-secondary)' }}>
+                  Cámara: {camera.name}
+                </div>
+              ) : null}
+            </section>
+
+            {/* ── Geometría fuente ──────────────────────────────── */}
+            <section className="space-y-1">
+              {sectionTitle('Geometría')}
+              {missionVariant === 'corridor' ? (
+                <div className="text-xs space-y-1" style={{ color: 'var(--color-text-secondary)' }}>
+                  <div>
+                    Línea central:{' '}
+                    {features.filter((f) => f.type === 'polyline' && f.completed && f.points.length >= 2).length > 0
+                      ? 'trazada'
+                      : useDrawStore.getState().currentFeature?.type === 'polyline' && (useDrawStore.getState().currentFeature?.points.length ?? 0) >= 2
+                        ? 'en progreso'
+                        : 'sin trazar'}
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={importingFile}
+                      className="py-1 px-2 text-[11px] rounded font-medium border transition-colors disabled:opacity-40 hover:opacity-90"
+                      style={{
+                        backgroundColor: 'var(--color-surface)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-text)',
+                      }}
+                    >
+                      {importingFile ? 'Importando…' : '📂 Importar línea central'}
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      hidden
+                      accept=".geojson,.json,.kml,.kmz,.shp,.gpkg"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleImportFile(f);
+                        e.target.value = '';
+                      }}
+                    />
+                  </div>
+                  <div className="text-[10px] leading-relaxed">
+                    Importar muestra la línea en el mapa (KML, KMZ, GeoPackage, GeoJSON,
+                    Shapefile) — el plan se genera solo al pulsar Generar.
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs space-y-1" style={{ color: 'var(--color-text-secondary)' }}>
+                  <div>Polígono: {polygonPoints ? `${polygonPoints.length} vértices` : 'sin dibujar'}</div>
+                  {polygonArea && (
+                    <div>
+                      Área: <span className="font-mono">{polygonArea.m2.toFixed(0)} m²</span>
+                      {' '}(<span className="font-mono">{polygonArea.ha.toFixed(2)} ha</span>)
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* ── Fotogrametría: ENTRADA vs CALCULADO ────────────── */}
+            <section className="space-y-2" data-testid="photogrammetry-section">
+              {sectionTitle('Fotogrametría')}
+              <div className="space-y-1.5">
+                <div className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--color-text-secondary)' }}>Entrada</div>
+                {field('Altura (m)', altitude, setAltitude, { min: 10, max: 500, step: 5 })}
+                {field('Overlap frontal %', overlapFrontal, setOverlapFrontal, { min: 50, max: 95, step: 1 })}
+                {field('Overlap lateral %', overlapLateral, setOverlapLateral, { min: 30, max: 90, step: 1 })}
+              </div>
+              <div className="space-y-1.5 pt-1 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                <div className="text-[10px] uppercase tracking-wide" style={{ color: '#4f8cff' }}>Calculado (motor)</div>
+                <CalcRow label="GSD" value={formatOrDash(!resultStale ? gridResult?.gsd : null, (v) => `${Number(v).toFixed(1)} cm/px`)} />
+                <CalcRow
+                  label="Footprint"
+                  value={
+                    !resultStale && gridResult
+                      ? `${gridResult.footprint_width.toFixed(1)} × ${gridResult.footprint_height.toFixed(1)} m`
+                      : '—'
+                  }
+                />
+                <CalcRow label="Separación líneas" value={formatOrDash(!resultStale ? gridResult?.line_spacing : null, (v) => `${Number(v).toFixed(1)} m`)} />
+                <CalcRow label="Separación fotos" value={formatOrDash(!resultStale ? gridResult?.photo_spacing : null, (v) => `${Number(v).toFixed(1)} m`)} />
+                {!gridResult && (
+                  <div className="text-[10px]" style={{ color: 'var(--color-text-secondary)' }}>
+                    Se calculan al generar la misión.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* ── Corredor: anchos ──────────────────────────────── */}
+            {missionVariant === 'corridor' && (
+              <section className="space-y-2">
+                {sectionTitle('Ancho del corredor')}
+                {field('Izquierda (m)', widthLeft, setWidthLeft, { min: 1, max: 10000, step: 1 })}
+                {field('Derecha (m)', widthRight, setWidthRight, { min: 1, max: 10000, step: 1 })}
+              </section>
             )}
 
-            {(backendCapture || liveCapture) && (
-              <CaptureIntervalCard
-                result={backendCapture ?? liveCapture!.result}
-                gsd={backendCapture ? gridResult.gsd : liveCapture!.gsd}
-                footprintLengthM={backendCapture ? gridResult.footprint_height : liveCapture!.footprintLength}
-                frontOverlap={backendCapture ? (backendCapture.required_front_overlap ?? Number(overlapFrontal)) : Number(overlapFrontal)}
-                lateralOverlap={Number(overlapLateral)}
-              />
-            )}
+            {/* ── Vuelo: modo altitud + patrón + orientación ────── */}
+            <section className="space-y-2">
+              {sectionTitle('Vuelo')}
+              <div className="flex gap-2">
+                {toggleBtn(altitudeMode === 'takeoff', () => setAltitudeMode('takeoff'), 'Despegue', 'takeoff')}
+                {toggleBtn(altitudeMode === 'ground', () => setAltitudeMode('ground'), 'Suelo (AGL)', 'ground')}
+              </div>
+              {missionVariant === 'grid' && (
+                <>
+                  <div className="flex gap-2 pt-1">
+                    {toggleBtn(gridType === 'simple', () => setGridType('simple'), 'Rejilla simple', 'simple')}
+                    {toggleBtn(gridType === 'cross', () => setGridType('cross'), 'Cruzada', 'cross')}
+                  </div>
+                  <div className="space-y-1 pt-1" data-testid="rotation-control">
+                    <label className="text-xs block" style={{ color: 'var(--color-text-secondary)' }}>
+                      Orientación del barrido (grados)
+                    </label>
+                    <div className="flex gap-2 items-center">
+                      <button
+                        onClick={() => setGridRotationDeg(null)}
+                        className={`px-2 py-1 text-[11px] rounded border font-medium ${
+                          gridRotationDeg === null ? 'text-white' : ''
+                        }`}
+                        style={{
+                          backgroundColor: gridRotationDeg === null ? '#4f8cff' : 'var(--color-surface)',
+                          borderColor: 'var(--color-border)',
+                          color: gridRotationDeg === null ? '#fff' : 'var(--color-text)',
+                        }}
+                      >
+                        Auto
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        max={359}
+                        step={1}
+                        value={gridRotationDeg ?? 0}
+                        onChange={(e) =>
+                          setGridRotationDeg(normalizeRotationDeg(e.target.valueAsNumber))
+                        }
+                        className="flex-1 px-2 py-1 text-xs rounded border outline-none"
+                        style={{
+                          backgroundColor: 'var(--color-surface)',
+                          borderColor: gridRotationDeg !== null ? 'rgba(79,140,255,0.45)' : 'var(--color-border)',
+                          color: 'var(--color-text)',
+                        }}
+                      />
+                    </div>
+                    <div className="text-[10px]" style={{ color: 'var(--color-text-secondary)' }}>
+                      {gridRotationDeg === null
+                        ? 'El motor elige el ángulo óptimo.'
+                        : `Barrido fijado a ${normalizeRotationDeg(gridRotationDeg)}°. La geometría dibujada no se modifica.`}
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
 
-            <TurnRadiusPanel />
+            {/* ── Captura ───────────────────────────────────────── */}
+            <CaptureModeCard drone={drone} camera={camera} />
 
-            <button
-              onClick={handleOpenExport}
-              className="w-full py-2 text-xs rounded font-medium text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: '#00c853' }}
-            >
-              Export (all formats)
-            </button>
+            {/* ── Giros ─────────────────────────────────────────── */}
+            <section className="space-y-2">
+              {sectionTitle('Giros')}
+              <TurnRadiusPanel />
+            </section>
 
             <AdSlot slotId="properties-rectangle" format="rectangle" className="py-2" />
-          </>
+          </div>
         )}
       </div>
+
+      {/* Sticky action footer — Fase 17E §4: Generar/Regenerar + Guardar
+          siempre visibles sin depender del scroll. */}
+      {tab === 'plan' && (
+        <div
+          data-testid="plan-actions"
+          className="shrink-0 border-t p-3 space-y-2"
+          style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-panel)' }}
+        >
+          {isStale && (
+            <div
+              className="text-xs px-2 py-1.5 rounded"
+              style={{ color: '#ff9100', backgroundColor: 'rgba(255,145,0,0.12)' }}
+            >
+              Los resultados visibles quedaron desactualizados. Pulsa Regenerar para recalcular.
+            </div>
+          )}
+
+          {error && (
+            <div className="text-xs p-2 rounded" style={{ color: '#ff5252', backgroundColor: 'rgba(255,82,82,0.1)' }}>
+              {error}
+            </div>
+          )}
+
+          <button
+            onClick={handleGenerate}
+            disabled={!canGenerate || generating}
+            data-testid="generate-button"
+            className="w-full py-2 text-xs rounded font-medium text-white transition-opacity disabled:opacity-40 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f8cff]"
+            style={{ backgroundColor: '#4f8cff' }}
+          >
+            {generating ? 'Generando…' : isStale ? 'Regenerar' : 'Generar plan'}
+          </button>
+
+          <button
+            onClick={async () => {
+              setSaving(true);
+              setSavedMsg(null);
+              try {
+                await saveMission();
+                setSavedMsg('Guardada ✓');
+              } catch {
+                setSavedMsg('Error al guardar');
+              } finally {
+                setSaving(false);
+              }
+            }}
+            disabled={saving}
+            data-testid="save-button"
+            className="w-full py-2 text-xs rounded font-medium text-white transition-opacity disabled:opacity-40 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00c853]"
+            style={{ backgroundColor: '#00c853' }}
+          >
+            {saving ? 'Guardando…' : 'Guardar misión'}
+          </button>
+          {savedMsg && (
+            <div
+              className="text-xs"
+              style={{
+                color:
+                  savedMsg === 'Guardada ✓'
+                    ? '#00c853'
+                    : savedMsg === 'Error al guardar'
+                      ? '#ff5252'
+                      : 'var(--color-text-secondary)',
+              }}
+            >
+              {savedMsg}
+            </div>
+          )}
+        </div>
+      )}
     </aside>
+  );
+}
+
+function CalcRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-2 text-xs pl-2">
+      <span style={{ color: 'var(--color-text-secondary)' }}>{label}</span>
+      <span className="font-mono" style={{ color: 'var(--color-text)' }} data-testid={`calc-${label}`}>{value}</span>
+    </div>
   );
 }

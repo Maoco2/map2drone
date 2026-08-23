@@ -1,10 +1,15 @@
 import { useCallback } from 'react';
 import { api } from '@/shared/utils/api';
-import { useDrawStore } from '@/modules/map/drawStore';
+import { useDrawStore, type DrawFeature } from '@/modules/map/drawStore';
 import { useMissionStore } from './planningStore';
 import { useMapStore } from '@/modules/map/store';
-import { useMissionListStore } from './missionListStore';
 import type { Mission } from '@/shared/types/project';
+import { computeFitBounds } from '@/modules/map/fitMission';
+import {
+  parsePlannerParams,
+  type CaptureMode,
+} from '@/modules/planning/generateRequest';
+import { useTurnRadiusStore } from '@/modules/planning/turnRadiusStore';
 
 /** Fase 15B — resolve a corridor centerline: new column first, legacy fallback. */
 function resolveCenterline(mission: Mission): { coordinates: number[][] } | null {
@@ -28,85 +33,101 @@ function resolveCenterline(mission: Mission): { coordinates: number[][] } | null
   return null;
 }
 
+/**
+ * Fase 17B — restore a saved mission silently:
+ * - geometry goes through drawStore.loadFeatures inside runSilently
+ *   (no history entries, no dirty flag),
+ * - parameters and plan go through missionStore.hydrateMission (never dirty).
+ * Opening/Reopening a mission therefore never marks the planner dirty.
+ */
 export function useMissionLoader() {
-  const setGridResult = useMissionStore((s) => s.setGridResult);
-  const setDroneId = useMissionStore((s) => s.setDroneId);
-  const setAltitude = useMissionStore((s) => s.setAltitude);
-  const setOverlapFrontal = useMissionStore((s) => s.setOverlapFrontal);
-  const setOverlapLateral = useMissionStore((s) => s.setOverlapLateral);
-  const setAltitudeMode = useMissionStore((s) => s.setAltitudeMode);
-  const setMissionVariant = useMissionStore((s) => s.setMissionVariant);
-  const setWidthLeft = useMissionStore((s) => s.setWidthLeft);
-  const setWidthRight = useMissionStore((s) => s.setWidthRight);
-  const markSaved = useMissionStore((s) => s.markSaved);
-
   return useCallback(async (missionId: string) => {
     try {
       const mission = await api.missions.get(missionId);
 
       const mt = mission.mission_type;
       const isCorridor = mt === 'linear_corridor' || mt === 'LINEAR_CORRIDOR';
-      setMissionVariant(isCorridor ? 'corridor' : 'grid');
 
-      // Restore the original polygon (grid) or derived corridor polygon.
+      // Rebuild source features: polygon (grid) first, then corridor centerline.
+      const features: DrawFeature[] = [];
+
       if (mission.polygon_geojson) {
         const poly = JSON.parse(mission.polygon_geojson);
         const coords = poly.coordinates?.[0];
         if (coords?.length >= 3) {
           const points = coords.slice(0, -1).map((c: number[]) => ({ lng: c[0], lat: c[1] }));
-          useDrawStore.getState().clearAll();
-          const id = `draw_${Date.now()}`;
-          useDrawStore.getState().addFeature({ id, type: 'polygon', points, completed: true });
-          const map = useMapStore.getState().mapRef;
-          if (map) {
-            let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
-            for (const pt of points) {
-              if (pt.lng < minLng) minLng = pt.lng;
-              if (pt.lng > maxLng) maxLng = pt.lng;
-              if (pt.lat < minLat) minLat = pt.lat;
-              if (pt.lat > maxLat) maxLat = pt.lat;
-            }
-            if (isFinite(minLng)) {
-              map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 80, duration: 800 });
-            }
-          }
+          features.push({ id: `polygon_${mission.id}`, type: 'polygon', points, completed: true });
         }
       }
 
-      // Fase 15B — restore the editable corridor centerline explicitly.
+      let gridResult = null;
+      if (mission.grid_result_json) {
+        gridResult = JSON.parse(mission.grid_result_json);
+      }
+
       if (isCorridor) {
         const cl = resolveCenterline(mission);
         const coords = cl?.coordinates;
         if (coords && coords.length >= 2) {
           const pts = coords.map((c) => ({ lng: Number(c[0]), lat: Number(c[1]) }));
-          const drawStore = useDrawStore.getState();
-          for (const f of drawStore.features) {
-            if (f.type === 'polyline') drawStore.removeFeature(f.id);
-          }
-          drawStore.addFeature({ id: `centerline_${mission.id}`, type: 'polyline', points: pts, completed: true });
+          features.push({
+            id: `centerline_${mission.id}`,
+            type: 'polyline',
+            points: pts,
+            completed: true,
+          });
         }
       }
 
-      // Restore parameters.
+      const params: Record<string, unknown> = {};
       if (mission.parameters_json) {
-        const params = JSON.parse(mission.parameters_json);
-        if (params.drone_id) setDroneId(params.drone_id);
-        if (params.altitude) setAltitude(params.altitude);
-        if (params.overlap_frontal) setOverlapFrontal(params.overlap_frontal);
-        if (params.overlap_lateral) setOverlapLateral(params.overlap_lateral);
-        if (params.altitude_mode) setAltitudeMode(params.altitude_mode);
-        if (params.width_left) setWidthLeft(params.width_left);
-        if (params.width_right) setWidthRight(params.width_right);
+        const raw = JSON.parse(mission.parameters_json);
+        if (raw.drone_id !== undefined) params.droneId = raw.drone_id;
+        if (raw.altitude !== undefined) params.altitude = raw.altitude;
+        if (raw.overlap_frontal !== undefined) params.overlapFrontal = raw.overlap_frontal;
+        if (raw.overlap_lateral !== undefined) params.overlapLateral = raw.overlap_lateral;
+        if (raw.altitude_mode !== undefined) params.altitudeMode = raw.altitude_mode;
+        if (raw.width_left !== undefined) params.widthLeft = raw.width_left;
+        if (raw.width_right !== undefined) params.widthRight = raw.width_right;
+
+        // Fase 17C — restore planner-only decisions (capture mode, grid
+        // orientation, grid pattern, turn mode). Legacy missions fall back
+        // to the historical TIME/simple defaults.
+        const planner = parsePlannerParams(raw);
+        params.captureMode = planner.captureMode as CaptureMode;
+        params.gridRotationDeg = planner.rotationDeg;
+        params.gridType = planner.gridType;
+        if (planner.turnRadiusMode) {
+          const tr = useTurnRadiusStore.getState();
+          tr.setMode(planner.turnRadiusMode);
+          if (planner.turnRadiusMode === 'MANUAL' && planner.manualTurnRadiusM != null) {
+            tr.setManualRadius(planner.manualTurnRadiusM);
+          }
+        }
       }
 
-      // Restore the generated plan.
-      if (mission.grid_result_json) {
-        const grid = JSON.parse(mission.grid_result_json);
-        setGridResult(grid);
+      useDrawStore.getState().runSilently(() => {
+        useDrawStore.getState().loadFeatures(features);
+        useMissionStore.getState().hydrateMission({
+          ...(gridResult !== null ? { gridResult } : {}),
+          missionVariant: isCorridor ? 'corridor' : 'grid',
+          ...(params as any),
+        });
+      });
+
+      // Frame the restored mission.
+      const ms = useMissionStore.getState();
+      const bounds = computeFitBounds(
+        useDrawStore.getState().features,
+        ms.flightLinesGeoJSON,
+        ms.corridorPolygon,
+      );
+      const map = useMapStore.getState().mapRef;
+      if (map && bounds) {
+        map.fitBounds(bounds, { padding: 80, duration: 800 });
       }
-      markSaved();
     } catch (err) {
       console.error('Failed to load mission:', err);
     }
-  }, [setGridResult, setDroneId, setAltitude, setOverlapFrontal, setOverlapLateral, setAltitudeMode, setMissionVariant, setWidthLeft, setWidthRight, markSaved]);
+  }, []);
 }

@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import type { Project, Mission, Drone, Camera, GridResult, CorridorParseResponse, TokenResponse, User, ExportFormat, ExportFormatCheckItem, TurnRadiusResponse, TurnRadiusRecomputeRequest, ExportCheckUmmResponse } from '@/shared/types/project';
+import type { Project, Mission, Drone, Camera, GridResult, CorridorParseResponse, TokenResponse, User, ExportFormat, ExportFormatCheckItem, TurnRadiusResponse, TurnRadiusRecomputeRequest, ExportCheckUmmResponse, TurnRadiusConfig } from '@/shared/types/project';
 
 const API_BASE = (import.meta as any).env?.VITE_API_BASE || '/api/v1';
 
@@ -151,6 +151,9 @@ export const api = {
       rotation_deg?: number;
       grid_type?: string;
       altitude_mode?: string;
+      turn_radius?: TurnRadiusConfig;
+      /** Fase 16C certified request field — exposed to the operator in Fase 17C. */
+      capture_mode?: 'TIME' | 'DISTANCE' | 'NONE';
     }) => fetchJson<GridResult>('/planning/grid', { method: 'POST', body: JSON.stringify(data) }),
     corridor: (data: {
       centerline: GeoJSON.LineString;
@@ -165,6 +168,8 @@ export const api = {
       home_latitude?: number;
       home_longitude?: number;
       altitude_mode?: string;
+      turn_radius?: TurnRadiusConfig;
+      capture_mode?: 'TIME' | 'DISTANCE' | 'NONE';
     }) => fetchJson<GridResult>('/planning/corridor', { method: 'POST', body: JSON.stringify(data) }),
     corridorParse: (file: File) => {
       const form = new FormData();

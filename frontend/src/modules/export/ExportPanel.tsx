@@ -1,6 +1,7 @@
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { api } from '@/shared/utils/api';
 import { useExportStore, buildExportData, COMPAT_COLORS } from './exportStore';
+import EngineNoticeList from '@/shared/components/EngineNotice';
 import { useMissionStore } from '@/modules/missions/planningStore';
 import { useProjectStore } from '@/modules/projects/store';
 import { useMissionListStore } from '@/modules/missions/missionListStore';
@@ -376,12 +377,16 @@ export default function ExportPanel() {
                         </div>
                         <span className="text-[10px] opacity-40 font-mono">.m2d</span>
                       </button>
-                      {warnings.map((w: any, wi) => (
-                        <div key={`m2d-w-${wi}`} className="flex gap-1.5 text-[10px] leading-snug rounded px-1.5 py-1 mx-2 mb-2" style={{ backgroundColor: 'rgba(255,145,0,0.15)', color: '#ffb74d' }}>
-                          <span className="shrink-0">⚠</span>
-                          <span>{String(w.message)}</span>
+                      {warnings.length > 0 && (
+                        <div className="mx-2 mb-2">
+                          <EngineNoticeList
+                            notices={warnings.map((w: any) => ({
+                              level: 'warning' as const,
+                              message: String(w.message),
+                            }))}
+                          />
                         </div>
-                      ))}
+                      )}
                     </div>
                   </div>
                 );
@@ -435,20 +440,19 @@ export default function ExportPanel() {
                         </div>
                         <span className="text-[10px] opacity-40 font-mono">{fmt.extension}</span>
                       </button>
-                      {sel && warnings.map((w: any, wi) => (
-                        <div
-                          key={`${fmt.id}-${wi}`}
-                          className="flex gap-1.5 text-[10px] leading-snug rounded px-1.5 py-1 mx-2 mb-2"
-                          style={
-                            w.code === 'not_a_mission' || w.code === 'no_mavlink_framing'
-                              ? { backgroundColor: 'rgba(229,57,53,0.15)', color: '#ff6b6b' }
-                              : { backgroundColor: 'rgba(255,145,0,0.15)', color: '#ffb74d' }
-                          }
-                        >
-                          <span className="shrink-0">⚠</span>
-                          <span>{String(w.message)}</span>
+                      {sel && warnings.length > 0 && (
+                        <div className="mx-2 mb-2">
+                          <EngineNoticeList
+                            notices={warnings.map((w: any) => ({
+                              level:
+                                w.code === 'not_a_mission' || w.code === 'no_mavlink_framing'
+                                  ? ('error' as const)
+                                  : ('warning' as const),
+                              message: String(w.message),
+                            }))}
+                          />
                         </div>
-                      ))}
+                      )}
                     </div>
                   );
                 })}

@@ -1,4 +1,4 @@
-import { Source, Layer, Marker } from 'react-map-gl/maplibre';
+import { Source, Layer, Marker, Popup } from 'react-map-gl/maplibre';
 import type { LayerProps } from 'react-map-gl/maplibre';
 import { useMissionStore } from '@/modules/missions/planningStore';
 import { useTurnRadiusStore } from '@/modules/planning/turnRadiusStore';
@@ -114,7 +114,15 @@ const clearanceBufferOutlineLayer: LayerProps = {
   },
 };
 
-function WaypointMarker({ feature }: { feature: GeoJSON.Feature }) {
+function WaypointMarker({
+  feature,
+  selected,
+  onSelect,
+}: {
+  feature: GeoJSON.Feature;
+  selected: boolean;
+  onSelect: (f: GeoJSON.Feature) => void;
+}) {
   const coords = (feature.geometry as GeoJSON.Point).coordinates;
   const props = feature.properties as Record<string, any>;
   const index = props.index;
@@ -125,6 +133,11 @@ function WaypointMarker({ feature }: { feature: GeoJSON.Feature }) {
     <Marker longitude={coords[0]} latitude={coords[1]}>
       <div style={{ position: 'relative', width: 0, height: 0 }}>
         <div
+          data-testid={`waypoint-marker-${index}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect(feature);
+          }}
           style={{
             position: 'absolute',
             left: -radius,
@@ -133,7 +146,7 @@ function WaypointMarker({ feature }: { feature: GeoJSON.Feature }) {
             height: radius * 2,
             borderRadius: '50%',
             backgroundColor: '#1a5276',
-            border: '1.5px solid #ffffff',
+            border: selected ? '2.5px solid #00e5ff' : '1.5px solid #ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -141,6 +154,7 @@ function WaypointMarker({ feature }: { feature: GeoJSON.Feature }) {
             fontWeight: 700,
             color: '#ffffff',
             fontFamily: 'Arial, sans-serif',
+            cursor: 'pointer',
           }}
         >
           {index}
@@ -169,10 +183,71 @@ function WaypointMarker({ feature }: { feature: GeoJSON.Feature }) {
   );
 }
 
+function WaypointInfoRow({ label, value }: { label: string; value: string | number | null }) {
+  if (value === null || value === undefined || value === '') return null;
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+      <span style={{ color: '#888' }}>{label}</span>
+      <span style={{ fontWeight: 500 }}>{value}</span>
+    </div>
+  );
+}
+
+/** Fase 17B — read-only waypoint inspection popup (no manual modification). */
+export function WaypointPopup({
+  feature,
+  onClose,
+}: {
+  feature: GeoJSON.Feature;
+  onClose: () => void;
+}) {
+  const coords = (feature.geometry as GeoJSON.Point).coordinates;
+  const p = feature.properties as Record<string, any>;
+  return (
+    <Popup
+      longitude={coords[0]}
+      latitude={coords[1]}
+      anchor="bottom"
+      offset={18}
+      closeOnClick={false}
+      onClose={onClose}
+      maxWidth="240px"
+    >
+      <div data-testid="waypoint-popup" style={{ fontSize: 12, minWidth: 180 }}>
+        <div style={{ fontWeight: 700, marginBottom: 4 }}>WP {p.index}</div>
+        <WaypointInfoRow label="Lat" value={coords[1].toFixed(6)} />
+        <WaypointInfoRow label="Lon" value={coords[0].toFixed(6)} />
+        <WaypointInfoRow label="Altitud" value={`${Math.round(p.altitude)} m`} />
+        {p.heading !== undefined && (
+          <WaypointInfoRow label="Heading" value={`${Number(p.heading).toFixed(1)}°`} />
+        )}
+        {p.speed != null && <WaypointInfoRow label="Velocidad" value={`${p.speed} m/s`} />}
+        {p.curve_size_m != null && (
+          <WaypointInfoRow label="Curva" value={`${Number(p.curve_size_m).toFixed(1)} m`} />
+        )}
+        {p.action_type ? (
+          <WaypointInfoRow
+            label="Acción"
+            value={
+              p.action_param != null
+                ? `tipo ${p.action_type} (${p.action_param})`
+                : `tipo ${p.action_type}`
+            }
+          />
+        ) : null}
+      </div>
+    </Popup>
+  );
+}
+
 export default function FlightLinesLayer() {
   const geoJSON = useMissionStore((s) => s.flightLinesGeoJSON);
   const corridorPolygon = useMissionStore((s) => s.corridorPolygon);
   const centerline = useMissionStore((s) => s.gridResult?.geometry?.centerline_geojson);
+  // Fase 17C — selection lives in the store so the results table and the map
+  // stay in sync (row click highlights the marker and vice versa).
+  const selectedWpIndex = useMissionStore((s) => s.selectedWaypointIndex);
+  const setSelectedWpIndex = useMissionStore((s) => s.setSelectedWaypointIndex);
   const turnRadiusResult = useTurnRadiusStore((s) => s.result);
 
   const data = useMemo(() => {
@@ -190,6 +265,9 @@ export default function FlightLinesLayer() {
     if (!geoJSON) return [];
     return geoJSON.features.filter((f) => f.properties?.type === 'waypoint');
   }, [geoJSON]);
+
+  const selectedWp =
+    selectedWpIndex != null ? (waypointFeatures[selectedWpIndex] ?? null) : null;
 
   if (!geoJSON) return null;
 
@@ -219,9 +297,17 @@ export default function FlightLinesLayer() {
         <Layer {...giroLineLayer} />
         <Layer {...photoTriggerLayer} />
       </Source>
-      {waypointFeatures.map((f) => (
-        <WaypointMarker key={f.id} feature={f} />
+      {waypointFeatures.map((f, i) => (
+        <WaypointMarker
+          key={f.id}
+          feature={f}
+          selected={selectedWpIndex === i}
+          onSelect={() => setSelectedWpIndex(selectedWpIndex === i ? null : i)}
+        />
       ))}
+      {selectedWp && (
+        <WaypointPopup feature={selectedWp} onClose={() => setSelectedWpIndex(null)} />
+      )}
     </>
   );
 }

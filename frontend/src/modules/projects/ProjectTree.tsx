@@ -4,9 +4,22 @@ import { useProjectStore } from './store';
 import { api } from '@/shared/utils/api';
 import { useDrawStore } from '@/modules/map/drawStore';
 import { useMissionStore } from '@/modules/missions/planningStore';
+import { useMissionListStore } from '@/modules/missions/missionListStore';
+import { clearProjectDrafts } from '@/modules/missions/draftStore';
+import { proceedWithGuard } from '@/modules/missions/navGuardStore';
+import { projectUrl } from '@/modules/missions/deepLink';
+import { useSaveMission } from '@/modules/missions/useSaveMission';
+
+function resetWorkspace() {
+  useDrawStore.getState().resetEditor();
+  useMissionStore.getState().clear();
+  useMissionListStore.getState().selectMission(null);
+}
 
 export default function ProjectTree() {
   const { projects, selectedProjectId, selectProject, addProject, deleteProject, fetchProjects, loading } = useProjectStore();
+  const dirty = useMissionStore((s) => s.dirty);
+  const saveMission = useSaveMission();
   const navigate = useNavigate();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
@@ -24,15 +37,42 @@ export default function ProjectTree() {
     setError('');
     try {
       const proj = await addProject(name.trim());
-      useDrawStore.getState().clearAll();
-      useMissionStore.getState().clear();
-      navigate(`/projects/${proj.id}`);
+      resetWorkspace();
+      navigate(projectUrl(proj.id));
       setName('');
       setShowForm(false);
     } catch {
       // Operator UI: friendly message, no internal codes.
       setError('No se pudo crear el proyecto');
     }
+  };
+
+  const openProject = (id: string) => {
+    proceedWithGuard({
+      dirty,
+      save: () => saveMission(),
+      cleanup: () => resetWorkspace(),
+      proceed: () => {
+        selectProject(id);
+        navigate(projectUrl(id));
+      },
+    });
+  };
+
+  const handleDeleteProject = async (id: string, projectName: string) => {
+    if (!confirm(`Eliminar el proyecto "${projectName}"?\n\nTambién se eliminarán todas sus misiones. Esta acción no se puede deshacer.`)) return;
+    const wasActive = selectedProjectId === id;
+    proceedWithGuard({
+      dirty: wasActive && dirty,
+      save: () => saveMission(),
+      cleanup: () => resetWorkspace(),
+      proceed: async () => {
+        await deleteProject(id);
+        // Fase 17D §10 — the project's drafts die with it.
+        clearProjectDrafts(id);
+        if (wasActive) navigate('/projects');
+      },
+    });
   };
 
   const handleRename = async (id: string) => {
@@ -91,7 +131,7 @@ export default function ProjectTree() {
               </div>
             ) : (
               <button
-                onClick={() => { useDrawStore.getState().clearAll(); useMissionStore.getState().clear(); selectProject(p.id); navigate(`/projects/${p.id}`); }}
+                onClick={() => openProject(p.id)}
                 className="flex-1 text-left text-xs font-medium truncate"
                 style={{ color: 'var(--color-text)' }}
                 title={p.name}
@@ -100,7 +140,8 @@ export default function ProjectTree() {
               </button>
             )}
 
-            <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            {/* Fase 17E §6 — always visible (touch, no hover dependency). */}
+            <div className="flex gap-0.5 transition-opacity">
               <button
                 onClick={() => { setEditingId(p.id); setEditName(p.name); setRenameError(''); }}
                 className="px-1 py-0.5 rounded text-xs hover:bg-blue-100 hover:text-blue-600 transition-colors"
@@ -111,11 +152,7 @@ export default function ProjectTree() {
                 </svg>
               </button>
               <button
-                onClick={async () => {
-                  if (confirm(`Eliminar el proyecto "${p.name}"?\n\nTambién se eliminarán todas sus misiones. Esta acción no se puede deshacer.`)) {
-                    await deleteProject(p.id);
-                  }
-                }}
+                onClick={() => handleDeleteProject(p.id, p.name)}
                 className="px-1 py-0.5 rounded text-xs hover:bg-red-100 hover:text-red-600 transition-colors"
                 title="Eliminar proyecto"
               >

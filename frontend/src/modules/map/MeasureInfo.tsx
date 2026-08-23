@@ -26,11 +26,11 @@ export default function MeasureInfo() {
   if (activeTool !== 'measure') return null;
 
   const completedMeasures = features.filter(
-    (f) => f.completed && f.properties?.measure && f.type === 'line' && f.points.length >= 2,
+    (f) => f.completed && f.type === 'measure' && f.points.length >= 2,
   );
 
   const drawing =
-    currentFeature && !currentFeature.completed && currentFeature.type === 'line' && currentFeature.points.length >= 2;
+    currentFeature && !currentFeature.completed && currentFeature.type === 'measure' && currentFeature.points.length >= 2;
 
   return (
     <div style={{
