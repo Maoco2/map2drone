@@ -55,6 +55,8 @@ data class MissionDocument(
     val waypoints: List<MissionWaypoint>,
     val speedMps: Double,
     val capturePlan: CapturePlan,
+    /** Engine metric copied verbatim from ``metrics.total_distance_m`` (Fase 16C / F10). */
+    val metricsTotalDistanceMeters: Double?,
 ) {
     /** Segment i connects waypoint i and i+1. */
     val segmentDistances: List<Double> by lazy {
@@ -63,7 +65,13 @@ data class MissionDocument(
         }
     }
 
-    val totalDistanceMeters: Double get() = segmentDistances.sum()
+    /**
+     * Fase 16C (F10) — the persisted engine metric is authoritative; the
+     * haversine sum is ONLY a fallback for legacy payloads without metrics.
+     * No photogrammetric value is ever recomputed for display.
+     */
+    val totalDistanceMeters: Double
+        get() = metricsTotalDistanceMeters ?: segmentDistances.sum()
 
     /** Remaining flight distance when the target is [waypointIndex]. */
     fun distanceRemainingFrom(waypointIndex: Int, distanceToWaypoint: Double): Double =
@@ -85,16 +93,32 @@ data class MissionDocument(
 
         internal fun parse(payload: JsonElement, envelope: M2dEnvelope): MissionDocument {
             val root = payload.jsonObject
-            val parameters = root["parameters"]?.jsonObject
+            // Fase 16B — optional UMM blocks may be absent OR explicit JSON
+            // null (both mean "not provided" under the contract); neither may
+            // crash interpretation. Non-object values are treated as absent.
+            val parameters = root.objOrNull("parameters")
             val capturePlan = parseCapturePlan(root)
 
             val rawWaypoints = root["waypoints"] as? JsonArray ?: JsonArray(emptyList())
             val waypoints = rawWaypoints.mapIndexed { index, element ->
                 val wp = element.jsonObject
+                // Fase 16C (F9) — identity-critical fields are REQUIRED and
+                // range-checked: a waypoint without a usable position would
+                // silently become (0, 0) and corrupt navigation.
+                val latitude = wp.dbl("latitude")
+                    ?: throw IllegalArgumentException("waypoint $index missing latitude")
+                val longitude = wp.dbl("longitude")
+                    ?: throw IllegalArgumentException("waypoint $index missing longitude")
+                if (latitude < -90.0 || latitude > 90.0) {
+                    throw IllegalArgumentException("waypoint $index latitude out of range: $latitude")
+                }
+                if (longitude < -180.0 || longitude > 180.0) {
+                    throw IllegalArgumentException("waypoint $index longitude out of range: $longitude")
+                }
                 MissionWaypoint(
                     index = wp.int("index") ?: index,
-                    latitude = wp.dbl("latitude") ?: 0.0,
-                    longitude = wp.dbl("longitude") ?: 0.0,
+                    latitude = latitude,
+                    longitude = longitude,
                     altitudeMslMeters = wp.dbl("altitude_m") ?: 0.0,
                     headingDeg = wp.dbl("heading_deg") ?: 0.0,
                     speedMps = wp.dbl("speed_mps") ?: 0.0,
@@ -118,28 +142,33 @@ data class MissionDocument(
                 waypoints = waypoints,
                 speedMps = speedMps,
                 capturePlan = capturePlan,
+                metricsTotalDistanceMeters = root.objOrNull("metrics")?.dbl("total_distance_m"),
             )
         }
 
         private fun parseCapturePlan(root: JsonObject): CapturePlan {
-            root["capture_plan"]?.jsonObject?.let { plan ->
-                val mode = when (plan.str("mode")) {
-                    "TIME" -> CaptureMode.TIME
-                    "DISTANCE" -> CaptureMode.DISTANCE
-                    else -> CaptureMode.NONE
-                }
-                if (mode != CaptureMode.NONE) {
-                    val interval = plan.dbl("scientific_interval_s")
-                        ?: plan.dbl("commercial_interval_s")
-                    return CapturePlan(
-                        mode = mode,
-                        intervalSeconds = interval,
+            // Fase 16C — the normative block is AUTHORITATIVE when present:
+            // an explicit NONE must never be upgraded from the legacy interval
+            // block, and a malformed mode invents nothing (stays NONE).
+            root.objOrNull("capture_plan")?.let { plan ->
+                return when (plan.str("mode")) {
+                    "TIME" -> CapturePlan(
+                        mode = CaptureMode.TIME,
+                        intervalSeconds = plan.dbl("scientific_interval_s")
+                            ?: plan.dbl("commercial_interval_s"),
                         spacingMeters = plan.dbl("photo_spacing_m"),
                     )
+                    "DISTANCE" -> CapturePlan(
+                        mode = CaptureMode.DISTANCE,
+                        spacingMeters = plan.dbl("photo_spacing_m"),
+                    )
+                    // NONE or invalid/unspecified mode → no capture semantics.
+                    else -> CapturePlan(mode = CaptureMode.NONE)
                 }
             }
-            // Legacy capture_interval block (recommended_interval_s).
-            root["capture_interval"]?.jsonObject?.let { block ->
+            // Legacy capture_interval block (recommended_interval_s) — only
+            // consulted when no normative capture_plan exists at all.
+            root.objOrNull("capture_interval")?.let { block ->
                 block.dbl("recommended_interval_s")?.let { interval ->
                     return CapturePlan(mode = CaptureMode.TIME, intervalSeconds = interval)
                 }
@@ -150,6 +179,8 @@ data class MissionDocument(
 }
 
 private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
+private fun JsonObject.objOrNull(key: String): JsonObject? = this[key] as? JsonObject
 
 private fun JsonObject.dbl(key: String): Double? = this[key]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
 

@@ -16,6 +16,7 @@ from app.modules.export.adapters import from_universal_mission
 from app.modules.export.m2d import M2D_UMM_PAYLOAD_KEY
 from app.modules.export.readiness import check_mission_readiness
 from app.modules.mission import UniversalMissionValidator, parse_mission_blob
+from app.modules.mission.builder import build_universal_mission
 from app.modules.planning.engine import compute_grid, compute_gsd
 from app.modules.planning.turn_radius.integration import compute_turn_radius_plan
 from app.schemas.schemas import (
@@ -293,12 +294,28 @@ def _attach_turn_radius(result, req: GridRequest | CorridorRequest) -> None:
         result.turn_radius_warnings = warnings
 
 
+def _build_normative_umm(mission_type: str, req, result, db: Session) -> dict:
+    """Fase 16B — the single normative UMM construction for Web.
+
+    Planning engines keep producing their internal structures; when a plan is
+    about to leave the backend this adapter copies engine values ONCE into the
+    typed Universal Mission via ``build_universal_mission`` (no physics is
+    recomputed). The frontend persists this block verbatim inside
+    ``grid_result_json`` so Save/Reopen/Export all share one source of truth.
+    """
+    camera = db.get(Camera, req.camera_id) if getattr(req, "camera_id", None) else None
+    drone = db.get(Drone, req.drone_id) if getattr(req, "drone_id", None) else None
+    mission = build_universal_mission(mission_type, req, result, camera=camera, drone=drone)
+    return mission.model_dump(mode="json")
+
+
 @router.post("/planning/grid", response_model=GridResponse)
 def calculate_grid(req: GridRequest, db: Session = Depends(get_db)):
     try:
         req.camera_id = _resolve_camera_id(req, db)
         result = compute_grid(req, db)
         _attach_turn_radius(result, req)
+        result.umm = _build_normative_umm("grid", req, result, db)
         return result
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -312,6 +329,7 @@ def calculate_corridor(req: CorridorRequest, db: Session = Depends(get_db)):
         req.camera_id = _resolve_camera_id(req, db)
         result = compute_corridor(req, db)
         _attach_turn_radius(result, req)
+        result.umm = _build_normative_umm("linear_corridor", req, result, db)
         return result
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -585,6 +603,48 @@ def _export_response_for(result) -> Response:
     return Response(content=data_str, media_type=media_type, headers=headers)
 
 
+def _strip_nulls(node):
+    """Fase 16B (H1) — the .m2d contract is null-free: optional=None becomes
+    ABSENT. Applied recursively because some normative blocks (e.g. the legacy
+    ``capture_interval`` passthrough) are plain dicts that ``exclude_none``
+    cannot descend into."""
+    if isinstance(node, dict):
+        return {k: _strip_nulls(v) for k, v in node.items() if v is not None}
+    if isinstance(node, list):
+        return [_strip_nulls(v) for v in node]
+    return node
+
+
+def _validate_capture_plan(plan) -> None:
+    """Fase 16C — producer-side contract gate for the capture plan.
+
+    The .m2d consumer (Flight) never recomputes photogrammetric values, so an
+    incoherent plan must never leave the backend: TIME needs a positive
+    interval, DISTANCE a positive spacing, and no numeric field may be <= 0.
+    Absent plans and NONE stay valid.
+    """
+    if plan is None:
+        return
+
+    def _positive(value, label: str) -> None:
+        if value is not None and float(value) <= 0:
+            raise HTTPException(400, f"invalid capture plan: {label} must be > 0")
+
+    _positive(getattr(plan, "scientific_interval_s", None), "scientific_interval_s")
+    _positive(getattr(plan, "commercial_interval_s", None), "commercial_interval_s")
+    _positive(getattr(plan, "photo_spacing_m", None), "photo_spacing_m")
+    mode = getattr(getattr(plan, "mode", None), "value", getattr(plan, "mode", None))
+    if mode == "TIME" and not (
+        getattr(plan, "scientific_interval_s", None) or getattr(plan, "commercial_interval_s", None)
+    ):
+        raise HTTPException(
+            400,
+            "invalid capture plan: TIME requires scientific_interval_s or commercial_interval_s > 0",
+        )
+    if mode == "DISTANCE" and not getattr(plan, "photo_spacing_m", None):
+        raise HTTPException(400, "invalid capture plan: DISTANCE requires photo_spacing_m > 0")
+
+
 @router.post("/export/umm/{fmt}")
 def export_umm(fmt: str, req: ExportUmmRequest):
     """Export a Universal Mission directly (no legacy rebuild — Fase 10F-5/12).
@@ -601,6 +661,7 @@ def export_umm(fmt: str, req: ExportUmmRequest):
         raise HTTPException(400, f"Invalid export request: {e}")
 
     export_data = from_universal_mission(mission)
+    _validate_capture_plan(mission.capture_plan)
     if req.options:
         merged = dict(export_data.options or {})
         merged.update(req.options)
@@ -609,8 +670,11 @@ def export_umm(fmt: str, req: ExportUmmRequest):
     # The .m2d exporter wraps the canonical UMM payload verbatim (versioning,
     # checksum, provenance) — it needs the raw payload, not the flattened
     # MissionExportData, so we inject it here before export/validate.
+    # Fase 16B (H1): optional=None fields are serialized as ABSENT, never as
+    # JSON null — the .m2d contract is null-free and matches the strict
+    # non-null surfaces of Flight's MissionDocument without special cases.
     if getattr(exporter, "extension", "") == ".m2d":
-        export_data.options[M2D_UMM_PAYLOAD_KEY] = mission.model_dump(mode="json")
+        export_data.options[M2D_UMM_PAYLOAD_KEY] = _strip_nulls(mission.model_dump(mode="json", exclude_none=True))
 
     validation = exporter.validate(export_data)
     if not validation.valid:

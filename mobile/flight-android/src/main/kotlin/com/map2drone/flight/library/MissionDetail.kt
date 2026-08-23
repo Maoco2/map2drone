@@ -3,6 +3,7 @@ package com.map2drone.flight.library
 import com.map2drone.m2d.mission.CaptureMode
 import com.map2drone.m2d.mission.MissionDocument
 import com.map2drone.m2d.mission.MissionWaypoint
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,9 +31,10 @@ data class MissionDetail(
 fun buildMissionDetail(entry: LibraryEntry, document: MissionDocument): MissionDetail {
     val firstWaypoint = document.waypoints.firstOrNull()
     val payload = runCatching { document.envelope.payload.jsonObject }.getOrNull()
-    val droneName = payload?.get("drone_profile")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull
-    val cameraName = payload?.get("camera_profile")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull
-    val gsdCm = payload?.get("metrics")?.jsonObject?.get("gsd_cm")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
+    // Optional blocks may be absent or explicit null (contract: both = "not provided").
+    val droneName = (payload?.get("drone_profile") as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
+    val cameraName = (payload?.get("camera_profile") as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
+    val gsdCm = (payload?.get("metrics") as? JsonObject)?.get("gsd_cm")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
     val captureMode = when (document.capturePlan.mode) {
         CaptureMode.TIME -> "TIME"
         CaptureMode.DISTANCE -> "DISTANCE"

@@ -42,6 +42,35 @@ def _as_dict(raw: Union[str, dict]) -> dict:
     raise TypeError("Mission payload must be a string or dict")
 
 
+# Fase 16B — legacy waypoint_mode carried the waypoint GENERATION style, not an
+# altitude reference. Normative mapping when only the legacy key exists.
+_WP_MODE_TO_ALTITUDE = {"vertex": "takeoff", "terrain": "ground"}
+
+
+def _normative_source(data: dict) -> dict:
+    """Unwrap the persisted normative UMM (Fase 16B).
+
+    Missions saved by the repaired Web pipeline carry a nested ``umm`` block
+    produced once by ``build_universal_mission`` at planning time. That block
+    is the authoritative source; identity fields live on the mission row and
+    are injected around it (export wiring), so the row wins for them. Legacy
+    flat blobs (43 historical missions) have no ``umm`` and keep parsing
+    exactly as before — this function IS the single legacy→normalized adapter.
+    """
+    inner = data.get("umm")
+    if not isinstance(inner, dict):
+        return data
+    merged = dict(inner)
+    for key in ("mission_id", "name", "created_at"):
+        value = data.get(key)
+        if value is not None:
+            merged[key] = value
+    for key, value in data.items():
+        if key != "umm" and key not in merged and value is not None:
+            merged[key] = value
+    return merged
+
+
 def _waypoint_from_any(d: dict, index: int) -> UniversalWaypoint:
     """Build a universal waypoint from a new-format or legacy waypoint dict."""
     action_type = d.get("action_type")
@@ -101,7 +130,7 @@ def _segments_from_any(seg_data: list) -> list[FlightSegment]:
 
 def parse_mission_blob(raw: Union[str, dict]) -> UniversalMission:
     """Parse and validate a mission payload (new or legacy) into a UMM."""
-    data = _as_dict(raw)
+    data = _normative_source(_as_dict(raw))
 
     # --- version guard -----------------------------------------------------
     version = normalize_schema_version(data.get("schema_version", SCHEMA_VERSION))
@@ -110,11 +139,15 @@ def parse_mission_blob(raw: Union[str, dict]) -> UniversalMission:
     if isinstance(data.get("parameters"), dict):
         params_data = data["parameters"]
     else:
+        # Fase 16B — altitude_mode must NEVER be derived from waypoint_mode
+        # (H3): waypoint_mode describes the waypoint generation style
+        # (vertex/terrain/photo), not the altitude reference.
+        legacy_altitude = _WP_MODE_TO_ALTITUDE.get(data.get("waypoint_mode") or "", "takeoff")
         params_data = {
             "altitude_m": data.get("altitude", 0),
             "overlap_frontal": data.get("overlap_frontal", 0),
             "overlap_lateral": data.get("overlap_lateral", 0),
-            "altitude_mode": data.get("waypoint_mode") or data.get("altitude_mode", "takeoff"),
+            "altitude_mode": data.get("altitude_mode") or legacy_altitude,
             "speed_ms": data.get("recommended_speed_ms", 0),
             "drone_id": data.get("drone_id"),
             "camera_id": data.get("camera_id"),

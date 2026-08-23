@@ -1,0 +1,4970 @@
+{
+  "format": "M2D",
+  "format_version": "1.0",
+  "mission": {
+    "lineage_id": "a203b81f-3b14-4afd-a5b0-5741d521a198",
+    "version": 1,
+    "parent_version": null,
+    "producer": "MAP2DRONE_WEB",
+    "created_at": "2026-08-23T19:39:12.456816+00:00",
+    "modified_at": null,
+    "modification_reason": null
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "mission_type": "grid",
+    "created_at": "2026-08-23T19:39:12.456816+00:00",
+    "mission_id": "a203b81f-3b14-4afd-a5b0-5741d521a198",
+    "name": "AUDIT F6_area_grid_none Mission",
+    "coordinate_reference": "EPSG:4326 (WGS84)",
+    "parameters": {
+      "altitude_m": 120.0,
+      "overlap_frontal": 75.0,
+      "overlap_lateral": 65.0,
+      "altitude_mode": "takeoff",
+      "speed_ms": 8.22,
+      "drone_id": "dji-p4rtk",
+      "camera_id": "cam-audit-20mp",
+      "capture_interval_s": 3.0,
+      "sweep_deg": 0.0,
+      "altitude_reference": "takeoff",
+      "recommended_speed_mps": 8.22,
+      "gsd_cm": 3.2864,
+      "footprint_width_m": 179.83,
+      "footprint_length_m": 119.89,
+      "overlap_front": 75.0,
+      "overlap_side": 65.0,
+      "line_spacing_m": 62.94,
+      "photo_spacing_m": 29.97,
+      "capture_mode": "NONE",
+      "turn_mode": "NONE",
+      "battery_count": 27,
+      "flight_time_min": 30.0,
+      "estimated_time_s": 38634.5,
+      "total_distance_m": 314542.01,
+      "photo_count": 10290
+    },
+    "waypoints": [
+      {
+        "index": 0,
+        "latitude": 37.35028571428572,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 1,
+        "latitude": 37.35028571428572,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 2,
+        "latitude": 37.350857142857144,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 3,
+        "latitude": 37.350857142857144,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 4,
+        "latitude": 37.35142857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 5,
+        "latitude": 37.35142857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 6,
+        "latitude": 37.352000000000004,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 7,
+        "latitude": 37.352000000000004,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 8,
+        "latitude": 37.35257142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 9,
+        "latitude": 37.35257142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 10,
+        "latitude": 37.353142857142856,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 11,
+        "latitude": 37.353142857142856,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 12,
+        "latitude": 37.35371428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 13,
+        "latitude": 37.35371428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 14,
+        "latitude": 37.354285714285716,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 15,
+        "latitude": 37.354285714285716,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 16,
+        "latitude": 37.35485714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 17,
+        "latitude": 37.35485714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 18,
+        "latitude": 37.355428571428575,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 19,
+        "latitude": 37.355428571428575,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 20,
+        "latitude": 37.356,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 21,
+        "latitude": 37.356,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 22,
+        "latitude": 37.35657142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 23,
+        "latitude": 37.35657142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 24,
+        "latitude": 37.35714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 25,
+        "latitude": 37.35714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 26,
+        "latitude": 37.35771428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 27,
+        "latitude": 37.35771428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 28,
+        "latitude": 37.358285714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 29,
+        "latitude": 37.358285714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 30,
+        "latitude": 37.35885714285715,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 31,
+        "latitude": 37.35885714285715,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 32,
+        "latitude": 37.35942857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 33,
+        "latitude": 37.35942857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 34,
+        "latitude": 37.36,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 35,
+        "latitude": 37.36,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 36,
+        "latitude": 37.36057142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 37,
+        "latitude": 37.36057142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 38,
+        "latitude": 37.36114285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 39,
+        "latitude": 37.36114285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 40,
+        "latitude": 37.361714285714285,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 41,
+        "latitude": 37.361714285714285,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 42,
+        "latitude": 37.36228571428572,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 43,
+        "latitude": 37.36228571428572,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 44,
+        "latitude": 37.362857142857145,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 45,
+        "latitude": 37.362857142857145,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 46,
+        "latitude": 37.36342857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 47,
+        "latitude": 37.36342857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 48,
+        "latitude": 37.364000000000004,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 49,
+        "latitude": 37.364000000000004,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 50,
+        "latitude": 37.36457142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 51,
+        "latitude": 37.36457142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 52,
+        "latitude": 37.36514285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 53,
+        "latitude": 37.36514285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 54,
+        "latitude": 37.36571428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 55,
+        "latitude": 37.36571428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 56,
+        "latitude": 37.366285714285716,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 57,
+        "latitude": 37.366285714285716,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 58,
+        "latitude": 37.36685714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 59,
+        "latitude": 37.36685714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 60,
+        "latitude": 37.367428571428576,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 61,
+        "latitude": 37.367428571428576,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 62,
+        "latitude": 37.368,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 63,
+        "latitude": 37.368,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 64,
+        "latitude": 37.36857142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 65,
+        "latitude": 37.36857142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 66,
+        "latitude": 37.36914285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 67,
+        "latitude": 37.36914285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 68,
+        "latitude": 37.36971428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 69,
+        "latitude": 37.36971428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 70,
+        "latitude": 37.370285714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 71,
+        "latitude": 37.370285714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 72,
+        "latitude": 37.37085714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 73,
+        "latitude": 37.37085714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 74,
+        "latitude": 37.371428571428574,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 75,
+        "latitude": 37.371428571428574,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 76,
+        "latitude": 37.372,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 77,
+        "latitude": 37.372,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 78,
+        "latitude": 37.372571428571426,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 79,
+        "latitude": 37.372571428571426,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 80,
+        "latitude": 37.37314285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 81,
+        "latitude": 37.37314285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 82,
+        "latitude": 37.373714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 83,
+        "latitude": 37.373714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 84,
+        "latitude": 37.37428571428571,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 85,
+        "latitude": 37.37428571428571,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 86,
+        "latitude": 37.374857142857145,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 87,
+        "latitude": 37.374857142857145,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 88,
+        "latitude": 37.37542857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 89,
+        "latitude": 37.37542857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 90,
+        "latitude": 37.376,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 91,
+        "latitude": 37.376,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 92,
+        "latitude": 37.37657142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 93,
+        "latitude": 37.37657142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 94,
+        "latitude": 37.37714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 95,
+        "latitude": 37.37714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 96,
+        "latitude": 37.37771428571428,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 97,
+        "latitude": 37.37771428571428,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 98,
+        "latitude": 37.37828571428572,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 99,
+        "latitude": 37.37828571428572,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 100,
+        "latitude": 37.37885714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 101,
+        "latitude": 37.37885714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 102,
+        "latitude": 37.37942857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 103,
+        "latitude": 37.37942857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 104,
+        "latitude": 37.38,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 105,
+        "latitude": 37.38,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 106,
+        "latitude": 37.38057142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 107,
+        "latitude": 37.38057142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 108,
+        "latitude": 37.381142857142855,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 109,
+        "latitude": 37.381142857142855,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 110,
+        "latitude": 37.38171428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 111,
+        "latitude": 37.38171428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 112,
+        "latitude": 37.382285714285715,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 113,
+        "latitude": 37.382285714285715,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 114,
+        "latitude": 37.38285714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 115,
+        "latitude": 37.38285714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 116,
+        "latitude": 37.383428571428574,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 117,
+        "latitude": 37.383428571428574,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 118,
+        "latitude": 37.384,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 119,
+        "latitude": 37.384,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 120,
+        "latitude": 37.38457142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 121,
+        "latitude": 37.38457142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 122,
+        "latitude": 37.38514285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 123,
+        "latitude": 37.38514285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 124,
+        "latitude": 37.385714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 125,
+        "latitude": 37.385714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 126,
+        "latitude": 37.38628571428571,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 127,
+        "latitude": 37.38628571428571,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 128,
+        "latitude": 37.386857142857146,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 129,
+        "latitude": 37.386857142857146,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 130,
+        "latitude": 37.38742857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 131,
+        "latitude": 37.38742857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 132,
+        "latitude": 37.388,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 133,
+        "latitude": 37.388,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 134,
+        "latitude": 37.38857142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 135,
+        "latitude": 37.38857142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 136,
+        "latitude": 37.38914285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 137,
+        "latitude": 37.38914285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 138,
+        "latitude": 37.389714285714284,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      },
+      {
+        "index": 139,
+        "latitude": 37.389714285714284,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "heading_deg": 270.0,
+        "speed_mps": 8.22,
+        "action_type": -1,
+        "action": 0.0,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "line_index": 0,
+        "segment_index": 0
+      }
+    ],
+    "segments": [
+      {
+        "segment_index": 0,
+        "start_waypoint": 0,
+        "end_waypoint": 139,
+        "distance_m": 314542.01,
+        "heading_deg": 90.0,
+        "speed_mps": 8.22,
+        "duration_s": 38265.5,
+        "line_index": 0,
+        "is_photo_segment": false,
+        "is_turn_segment": false
+      }
+    ],
+    "flight_lines_geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "cl_0",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.35028571428572
+              ],
+              [
+                -5.94,
+                37.35028571428572
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 0
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_1",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.350857142857144
+              ],
+              [
+                -5.99,
+                37.350857142857144
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_2",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.35142857142857
+              ],
+              [
+                -5.94,
+                37.35142857142857
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 2
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_3",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.352000000000004
+              ],
+              [
+                -5.99,
+                37.352000000000004
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 3
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_4",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.35257142857143
+              ],
+              [
+                -5.94,
+                37.35257142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 4
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_5",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.353142857142856
+              ],
+              [
+                -5.99,
+                37.353142857142856
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 5
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_6",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.35371428571429
+              ],
+              [
+                -5.94,
+                37.35371428571429
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 6
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_7",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.354285714285716
+              ],
+              [
+                -5.99,
+                37.354285714285716
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 7
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_8",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.35485714285714
+              ],
+              [
+                -5.94,
+                37.35485714285714
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 8
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_9",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.355428571428575
+              ],
+              [
+                -5.99,
+                37.355428571428575
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 9
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_10",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.356
+              ],
+              [
+                -5.94,
+                37.356
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 10
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_11",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.35657142857143
+              ],
+              [
+                -5.99,
+                37.35657142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 11
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_12",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.35714285714286
+              ],
+              [
+                -5.94,
+                37.35714285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 12
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_13",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.35771428571429
+              ],
+              [
+                -5.99,
+                37.35771428571429
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 13
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_14",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.358285714285714
+              ],
+              [
+                -5.94,
+                37.358285714285714
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 14
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_15",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.35885714285715
+              ],
+              [
+                -5.99,
+                37.35885714285715
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 15
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_16",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.35942857142857
+              ],
+              [
+                -5.94,
+                37.35942857142857
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 16
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_17",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36
+              ],
+              [
+                -5.99,
+                37.36
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 17
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_18",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.36057142857143
+              ],
+              [
+                -5.94,
+                37.36057142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 18
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_19",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36114285714286
+              ],
+              [
+                -5.99,
+                37.36114285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 19
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_20",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.361714285714285
+              ],
+              [
+                -5.94,
+                37.361714285714285
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 20
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_21",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36228571428572
+              ],
+              [
+                -5.99,
+                37.36228571428572
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 21
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_22",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.362857142857145
+              ],
+              [
+                -5.94,
+                37.362857142857145
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 22
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_23",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36342857142857
+              ],
+              [
+                -5.99,
+                37.36342857142857
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 23
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_24",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.364000000000004
+              ],
+              [
+                -5.94,
+                37.364000000000004
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 24
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_25",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36457142857143
+              ],
+              [
+                -5.99,
+                37.36457142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 25
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_26",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.36514285714286
+              ],
+              [
+                -5.94,
+                37.36514285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 26
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_27",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36571428571429
+              ],
+              [
+                -5.99,
+                37.36571428571429
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 27
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_28",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.366285714285716
+              ],
+              [
+                -5.94,
+                37.366285714285716
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 28
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_29",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36685714285714
+              ],
+              [
+                -5.99,
+                37.36685714285714
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 29
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_30",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.367428571428576
+              ],
+              [
+                -5.94,
+                37.367428571428576
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 30
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_31",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.368
+              ],
+              [
+                -5.99,
+                37.368
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 31
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_32",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.36857142857143
+              ],
+              [
+                -5.94,
+                37.36857142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 32
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_33",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.36914285714286
+              ],
+              [
+                -5.99,
+                37.36914285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 33
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_34",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.36971428571429
+              ],
+              [
+                -5.94,
+                37.36971428571429
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 34
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_35",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.370285714285714
+              ],
+              [
+                -5.99,
+                37.370285714285714
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 35
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_36",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.37085714285714
+              ],
+              [
+                -5.94,
+                37.37085714285714
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 36
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_37",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.371428571428574
+              ],
+              [
+                -5.99,
+                37.371428571428574
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 37
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_38",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.372
+              ],
+              [
+                -5.94,
+                37.372
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 38
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_39",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.372571428571426
+              ],
+              [
+                -5.99,
+                37.372571428571426
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 39
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_40",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.37314285714286
+              ],
+              [
+                -5.94,
+                37.37314285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 40
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_41",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.373714285714286
+              ],
+              [
+                -5.99,
+                37.373714285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 41
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_42",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.37428571428571
+              ],
+              [
+                -5.94,
+                37.37428571428571
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 42
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_43",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.374857142857145
+              ],
+              [
+                -5.99,
+                37.374857142857145
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 43
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_44",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.37542857142857
+              ],
+              [
+                -5.94,
+                37.37542857142857
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 44
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_45",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.376
+              ],
+              [
+                -5.99,
+                37.376
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 45
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_46",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.37657142857143
+              ],
+              [
+                -5.94,
+                37.37657142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 46
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_47",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.37714285714286
+              ],
+              [
+                -5.99,
+                37.37714285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 47
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_48",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.37771428571428
+              ],
+              [
+                -5.94,
+                37.37771428571428
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 48
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_49",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.37828571428572
+              ],
+              [
+                -5.99,
+                37.37828571428572
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 49
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_50",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.37885714285714
+              ],
+              [
+                -5.94,
+                37.37885714285714
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 50
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_51",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.37942857142857
+              ],
+              [
+                -5.99,
+                37.37942857142857
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 51
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_52",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.38
+              ],
+              [
+                -5.94,
+                37.38
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 52
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_53",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.38057142857143
+              ],
+              [
+                -5.99,
+                37.38057142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 53
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_54",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.381142857142855
+              ],
+              [
+                -5.94,
+                37.381142857142855
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 54
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_55",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.38171428571429
+              ],
+              [
+                -5.99,
+                37.38171428571429
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 55
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_56",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.382285714285715
+              ],
+              [
+                -5.94,
+                37.382285714285715
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 56
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_57",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.38285714285714
+              ],
+              [
+                -5.99,
+                37.38285714285714
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 57
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_58",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.383428571428574
+              ],
+              [
+                -5.94,
+                37.383428571428574
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 58
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_59",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.384
+              ],
+              [
+                -5.99,
+                37.384
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 59
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_60",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.38457142857143
+              ],
+              [
+                -5.94,
+                37.38457142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 60
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_61",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.38514285714286
+              ],
+              [
+                -5.99,
+                37.38514285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 61
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_62",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.385714285714286
+              ],
+              [
+                -5.94,
+                37.385714285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 62
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_63",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.38628571428571
+              ],
+              [
+                -5.99,
+                37.38628571428571
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 63
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_64",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.386857142857146
+              ],
+              [
+                -5.94,
+                37.386857142857146
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 64
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_65",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.38742857142857
+              ],
+              [
+                -5.99,
+                37.38742857142857
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 65
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_66",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.388
+              ],
+              [
+                -5.94,
+                37.388
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 66
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_67",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.38857142857143
+              ],
+              [
+                -5.99,
+                37.38857142857143
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 67
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_68",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.99,
+                37.38914285714286
+              ],
+              [
+                -5.94,
+                37.38914285714286
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 68
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_69",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.94,
+                37.389714285714284
+              ],
+              [
+                -5.99,
+                37.389714285714284
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 69
+          }
+        }
+      ]
+    },
+    "photo_points": [
+      {
+        "index": 0,
+        "latitude": 37.35028571428572,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 1,
+        "latitude": 37.35028571428572,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4432.08,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 2,
+        "latitude": 37.350857142857144,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 3,
+        "latitude": 37.350857142857144,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4432.04,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 4,
+        "latitude": 37.35142857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 5,
+        "latitude": 37.35142857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4432.01,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 6,
+        "latitude": 37.352000000000004,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 7,
+        "latitude": 37.352000000000004,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.98,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 8,
+        "latitude": 37.35257142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 9,
+        "latitude": 37.35257142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.94,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 10,
+        "latitude": 37.353142857142856,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 11,
+        "latitude": 37.353142857142856,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.91,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 12,
+        "latitude": 37.35371428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 13,
+        "latitude": 37.35371428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.87,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 14,
+        "latitude": 37.354285714285716,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 15,
+        "latitude": 37.354285714285716,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.84,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 16,
+        "latitude": 37.35485714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 17,
+        "latitude": 37.35485714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.81,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 18,
+        "latitude": 37.355428571428575,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 19,
+        "latitude": 37.355428571428575,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.77,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 20,
+        "latitude": 37.356,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 21,
+        "latitude": 37.356,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.74,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 22,
+        "latitude": 37.35657142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 23,
+        "latitude": 37.35657142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.71,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 24,
+        "latitude": 37.35714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 25,
+        "latitude": 37.35714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.67,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 26,
+        "latitude": 37.35771428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 27,
+        "latitude": 37.35771428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.64,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 28,
+        "latitude": 37.358285714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 29,
+        "latitude": 37.358285714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.61,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 30,
+        "latitude": 37.35885714285715,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 31,
+        "latitude": 37.35885714285715,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.57,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 32,
+        "latitude": 37.35942857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 33,
+        "latitude": 37.35942857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.54,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 34,
+        "latitude": 37.36,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 35,
+        "latitude": 37.36,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.5,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 36,
+        "latitude": 37.36057142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 37,
+        "latitude": 37.36057142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.47,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 38,
+        "latitude": 37.36114285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 39,
+        "latitude": 37.36114285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.44,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 40,
+        "latitude": 37.361714285714285,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 41,
+        "latitude": 37.361714285714285,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.4,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 42,
+        "latitude": 37.36228571428572,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 43,
+        "latitude": 37.36228571428572,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.37,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 44,
+        "latitude": 37.362857142857145,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 45,
+        "latitude": 37.362857142857145,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.34,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 46,
+        "latitude": 37.36342857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 47,
+        "latitude": 37.36342857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.3,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 48,
+        "latitude": 37.364000000000004,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 49,
+        "latitude": 37.364000000000004,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.27,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 50,
+        "latitude": 37.36457142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 51,
+        "latitude": 37.36457142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.24,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 52,
+        "latitude": 37.36514285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 53,
+        "latitude": 37.36514285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.2,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 54,
+        "latitude": 37.36571428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 55,
+        "latitude": 37.36571428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.17,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 56,
+        "latitude": 37.366285714285716,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 57,
+        "latitude": 37.366285714285716,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.13,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 58,
+        "latitude": 37.36685714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 59,
+        "latitude": 37.36685714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.1,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 60,
+        "latitude": 37.367428571428576,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 61,
+        "latitude": 37.367428571428576,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.07,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 62,
+        "latitude": 37.368,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 63,
+        "latitude": 37.368,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.03,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 64,
+        "latitude": 37.36857142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 65,
+        "latitude": 37.36857142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4431.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 66,
+        "latitude": 37.36914285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 67,
+        "latitude": 37.36914285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.97,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 68,
+        "latitude": 37.36971428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 69,
+        "latitude": 37.36971428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.93,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 70,
+        "latitude": 37.370285714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 71,
+        "latitude": 37.370285714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.9,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 72,
+        "latitude": 37.37085714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 73,
+        "latitude": 37.37085714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.87,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 74,
+        "latitude": 37.371428571428574,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 75,
+        "latitude": 37.371428571428574,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.83,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 76,
+        "latitude": 37.372,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 77,
+        "latitude": 37.372,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.8,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 78,
+        "latitude": 37.372571428571426,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 79,
+        "latitude": 37.372571428571426,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.76,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 80,
+        "latitude": 37.37314285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 81,
+        "latitude": 37.37314285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.73,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 82,
+        "latitude": 37.373714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 83,
+        "latitude": 37.373714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.7,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 84,
+        "latitude": 37.37428571428571,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 85,
+        "latitude": 37.37428571428571,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.66,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 86,
+        "latitude": 37.374857142857145,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 87,
+        "latitude": 37.374857142857145,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.63,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 88,
+        "latitude": 37.37542857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 89,
+        "latitude": 37.37542857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.6,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 90,
+        "latitude": 37.376,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 91,
+        "latitude": 37.376,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.56,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 92,
+        "latitude": 37.37657142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 93,
+        "latitude": 37.37657142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.53,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 94,
+        "latitude": 37.37714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 95,
+        "latitude": 37.37714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.49,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 96,
+        "latitude": 37.37771428571428,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 97,
+        "latitude": 37.37771428571428,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.46,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 98,
+        "latitude": 37.37828571428572,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 99,
+        "latitude": 37.37828571428572,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.43,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 100,
+        "latitude": 37.37885714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 101,
+        "latitude": 37.37885714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.39,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 102,
+        "latitude": 37.37942857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 103,
+        "latitude": 37.37942857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.36,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 104,
+        "latitude": 37.38,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 105,
+        "latitude": 37.38,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.33,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 106,
+        "latitude": 37.38057142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 107,
+        "latitude": 37.38057142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.29,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 108,
+        "latitude": 37.381142857142855,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 109,
+        "latitude": 37.381142857142855,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.26,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 110,
+        "latitude": 37.38171428571429,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 111,
+        "latitude": 37.38171428571429,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.23,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 112,
+        "latitude": 37.382285714285715,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 113,
+        "latitude": 37.382285714285715,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.19,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 114,
+        "latitude": 37.38285714285714,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 115,
+        "latitude": 37.38285714285714,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.16,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 116,
+        "latitude": 37.383428571428574,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 117,
+        "latitude": 37.383428571428574,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.12,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 118,
+        "latitude": 37.384,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 119,
+        "latitude": 37.384,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.09,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 120,
+        "latitude": 37.38457142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 121,
+        "latitude": 37.38457142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.06,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 122,
+        "latitude": 37.38514285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 123,
+        "latitude": 37.38514285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4430.02,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 124,
+        "latitude": 37.385714285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 125,
+        "latitude": 37.385714285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.99,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 126,
+        "latitude": 37.38628571428571,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 127,
+        "latitude": 37.38628571428571,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.96,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 128,
+        "latitude": 37.386857142857146,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 129,
+        "latitude": 37.386857142857146,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.92,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 130,
+        "latitude": 37.38742857142857,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 131,
+        "latitude": 37.38742857142857,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.89,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 132,
+        "latitude": 37.388,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 133,
+        "latitude": 37.388,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.85,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 134,
+        "latitude": 37.38857142857143,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 135,
+        "latitude": 37.38857142857143,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.82,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 136,
+        "latitude": 37.38914285714286,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 137,
+        "latitude": 37.38914285714286,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.79,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 90.0,
+        "capture": false
+      },
+      {
+        "index": 138,
+        "latitude": 37.389714285714284,
+        "longitude": -5.94,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      },
+      {
+        "index": 139,
+        "latitude": 37.389714285714284,
+        "longitude": -5.99,
+        "altitude_m": 120.0,
+        "distance_along_line_m": 4429.75,
+        "speed_ms": 8.215909090909093,
+        "heading_deg": 270.0,
+        "capture": false
+      }
+    ],
+    "metrics": {
+      "total_distance_m": 314542.01,
+      "estimated_time_sec": 38634.5,
+      "straight_distance_m": 0.0,
+      "transition_distance_m": 0.0,
+      "turn_distance_m": 0.0,
+      "straight_time_s": 0.0,
+      "transition_time_s": 0.0,
+      "turn_time_s": 0.0,
+      "turn_source": "overhead_fallback",
+      "battery_count": 27,
+      "gsd_cm": 3.2864,
+      "footprint_width_m": 179.83,
+      "footprint_height_m": 119.89,
+      "line_spacing_m": 62.94,
+      "photo_spacing_m": 29.97,
+      "num_lines": 70,
+      "photo_count": 10290,
+      "flight_distance_m": 314542.01,
+      "flight_time_s": 38634.5,
+      "straight_flight_time_s": 38634.5,
+      "line_count": 70,
+      "waypoint_count": 140
+    },
+    "capture_interval": {
+      "status": "VALID",
+      "required_photo_spacing_m": 29.972,
+      "ideal_interval_s": 3.648,
+      "recommended_interval_s": 3,
+      "actual_photo_spacing_m": 24.648,
+      "effective_front_overlap": 79.44,
+      "required_front_overlap": 75.0,
+      "speed_mps": 8.22,
+      "planned_agl_m": 120.0,
+      "terrain_follow": false,
+      "assumed_agl_m": 120.0,
+      "assumed_footprint_length_m": 119.887
+    },
+    "capture_plan": {
+      "mode": "NONE",
+      "status": "NONE"
+    },
+    "turn_radius_warnings": [],
+    "drone_profile": {
+      "id": "dji-p4rtk",
+      "name": "Phantom 4 RTK",
+      "manufacturer": "DJI",
+      "weight_kg": 1.4,
+      "max_speed_ms": 15.0,
+      "flight_time_min": 30.0,
+      "max_altitude_m": 6000.0,
+      "dynamics": {
+        "provenance": "DEFAULT"
+      }
+    },
+    "camera_profile": {
+      "id": "cam-audit-20mp",
+      "name": "1\" CMOS 20 MP",
+      "sensor_width_mm": 13.2,
+      "sensor_height_mm": 8.8,
+      "resolution_width_px": 5472,
+      "resolution_height_px": 3648,
+      "focal_length_mm": 8.8,
+      "pixel_size_um": 2.41,
+      "shutter_type": "electronic",
+      "shutter_speed_s": 0.001
+    },
+    "warnings": []
+  },
+  "sha256": "50b0e39e6e6bd694e59cd3480debe414d8633187a063d6d5eca6eca452895017"
+}

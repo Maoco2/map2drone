@@ -49,7 +49,9 @@ def test_parse_legacy_flat_blob_builds_umm():
     assert mission.metrics.battery_count == 2
     assert mission.metrics.gsd_cm == pytest.approx(2.74)
     assert mission.metrics.num_lines == 4
-    assert mission.parameters.altitude_mode == "vertex"
+    # Fase 16B (H3): waypoint_mode is a rendering hint, not an altitude mode —
+    # the adapter maps it normatively (vertex→takeoff, terrain→ground).
+    assert mission.parameters.altitude_mode == "takeoff"
     assert mission.parameters.speed_ms == pytest.approx(6.8)
     assert mission.capture_interval["recommended_interval_s"] == 3
     assert len(mission.waypoints) == 1

@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -168,6 +168,9 @@ class GridRequest(BaseModel):
     altitude_mode: str = "takeoff"
     dem_resolution_m: Optional[float] = None
     turn_radius: Optional[dict] = None
+    # Fase 16C — explicit capture mode for the normative plan. Default keeps
+    # the historical behavior (TIME whenever the engine yields an interval).
+    capture_mode: Optional[Literal["TIME", "DISTANCE", "NONE"]] = None
 
 
 class GridResponse(BaseModel):
@@ -192,6 +195,10 @@ class GridResponse(BaseModel):
     turn_radius_warnings: list[str] = []
     flight_lines_geojson: Optional[dict] = None
     photo_points: list[dict] = []
+    # Fase 16B — normative Universal Mission built once at planning time
+    # (build_universal_mission); persisted verbatim by Save Mission and used
+    # as the authoritative .m2d payload. Legacy loaders ignore unknown keys.
+    umm: Optional[dict] = None
 
 
 class TurnRadiusRequest(BaseModel):
@@ -231,6 +238,8 @@ class CorridorRequest(BaseModel):
     altitude_mode: str = "takeoff"
     dem_resolution_m: Optional[float] = None
     turn_radius: Optional[dict] = None
+    # Fase 16C — see GridRequest.capture_mode.
+    capture_mode: Optional[Literal["TIME", "DISTANCE", "NONE"]] = None
 
 
 class CorridorGeometry(BaseModel):
@@ -265,6 +274,8 @@ class CorridorResponse(BaseModel):
     turn_radius_result: Optional[dict] = None
     turn_radius_warnings: list[str] = []
     photo_points: list[dict] = []
+    # Fase 16B — see GridResponse.umm.
+    umm: Optional[dict] = None
 
 
 class CorridorImportResponse(CorridorResponse):

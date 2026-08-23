@@ -1,0 +1,604 @@
+{
+  "format": "M2D",
+  "format_version": "1.0",
+  "mission": {
+    "lineage_id": "a807e3f0-d274-4056-8a42-79e061b8b832",
+    "version": 1,
+    "parent_version": null,
+    "producer": "MAP2DRONE_WEB",
+    "created_at": "2026-08-22T04:59:30.699709+00:00",
+    "modified_at": null,
+    "modification_reason": null
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "mission_type": "linear_corridor",
+    "created_at": "",
+    "mission_id": "a807e3f0-d274-4056-8a42-79e061b8b832",
+    "name": null,
+    "coordinate_reference": "EPSG:4326 (WGS84)",
+    "parameters": {
+      "altitude_m": 0.0,
+      "overlap_frontal": 0.0,
+      "overlap_lateral": 0.0,
+      "altitude_mode": "vertex",
+      "speed_ms": 6.85,
+      "drone_id": null,
+      "camera_id": null,
+      "capture_interval_s": 3.0,
+      "sweep_deg": null,
+      "width_left_m": null,
+      "width_right_m": null,
+      "dem_resolution_m": null,
+      "altitude_reference": "takeoff",
+      "recommended_speed_mps": null,
+      "gsd_cm": null,
+      "footprint_width_m": null,
+      "footprint_length_m": null,
+      "overlap_front": null,
+      "overlap_side": null,
+      "line_spacing_m": null,
+      "photo_spacing_m": null,
+      "capture_mode": "NONE",
+      "turn_mode": "NONE",
+      "turn_radius_m": null,
+      "turn_radius_result": null,
+      "battery_count": null,
+      "flight_time_min": null,
+      "estimated_time_s": null,
+      "total_distance_m": null,
+      "photo_count": null
+    },
+    "waypoints": [
+      {
+        "index": 0,
+        "latitude": 37.359677956566884,
+        "longitude": -5.989797747873619,
+        "altitude_m": 100.0,
+        "heading_deg": 65.1904580470383,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 1,
+        "latitude": 37.36967796110997,
+        "longitude": -5.964797696325612,
+        "altitude_m": 100.0,
+        "heading_deg": 65.17258413710334,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 2,
+        "latitude": 37.37967791531727,
+        "longitude": -5.939797770729609,
+        "altitude_m": 100.0,
+        "heading_deg": 0.0,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 3,
+        "latitude": 37.379999999999995,
+        "longitude": -5.9399999999999995,
+        "altitude_m": 100.0,
+        "heading_deg": 245.1725841371033,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 4,
+        "latitude": 37.37,
+        "longitude": -5.965,
+        "altitude_m": 100.0,
+        "heading_deg": 245.19045809203195,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 5,
+        "latitude": 37.36,
+        "longitude": -5.990000000000001,
+        "altitude_m": 100.0,
+        "heading_deg": 0.0,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 6,
+        "latitude": 37.36032204299625,
+        "longitude": -5.9902022539282465,
+        "altitude_m": 100.0,
+        "heading_deg": 65.1904580920347,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 7,
+        "latitude": 37.370322063635825,
+        "longitude": -5.965202242545493,
+        "altitude_m": 100.0,
+        "heading_deg": 65.17258413709942,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      },
+      {
+        "index": 8,
+        "latitude": 37.38032208424709,
+        "longitude": -5.940202231072303,
+        "altitude_m": 100.0,
+        "heading_deg": 0.0,
+        "speed_mps": null,
+        "action_type": -1,
+        "action": 0.0,
+        "gimbal_mode": null,
+        "gimbal_pitch_deg": null,
+        "curve_size_m": 0.0,
+        "capture_enabled": false,
+        "capture_time_interval_s": null,
+        "capture_distance_interval_m": null,
+        "photo_index": null,
+        "line_index": null,
+        "segment_index": null,
+        "terrain_elevation_m": null,
+        "agl_m": null
+      }
+    ],
+    "segments": [],
+    "flight_lines_geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "cl_0",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.989797747873619,
+                37.359677956566884
+              ],
+              [
+                -5.964797696325612,
+                37.36967796110997
+              ],
+              [
+                -5.939797770729609,
+                37.37967791531727
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 0
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_1",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.990000000000001,
+                37.36
+              ],
+              [
+                -5.965,
+                37.37
+              ],
+              [
+                -5.9399999999999995,
+                37.379999999999995
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "cl_2",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -5.9902022539282465,
+                37.36032204299625
+              ],
+              [
+                -5.965202242545493,
+                37.370322063635825
+              ],
+              [
+                -5.940202231072303,
+                37.38032208424709
+              ]
+            ]
+          },
+          "properties": {
+            "type": "scan",
+            "line": 2
+          }
+        }
+      ]
+    },
+    "geometry": {
+      "polygon_geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -5.990303381568081,
+              37.36048306433054
+            ],
+            [
+              -5.965303364480488,
+              37.37048309529554
+            ],
+            [
+              -5.94030334728418,
+              37.38048312620727
+            ],
+            [
+              -5.939696656770118,
+              37.37951687281257
+            ],
+            [
+              -5.964696545164254,
+              37.369516941501296
+            ],
+            [
+              -5.989696622486117,
+              37.359516934686496
+            ],
+            [
+              -5.990303381568081,
+              37.36048306433054
+            ]
+          ]
+        ]
+      },
+      "flight_lines_geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "cl_0",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -5.989797747873619,
+                  37.359677956566884
+                ],
+                [
+                  -5.964797696325612,
+                  37.36967796110997
+                ],
+                [
+                  -5.939797770729609,
+                  37.37967791531727
+                ]
+              ]
+            },
+            "properties": {
+              "type": "scan",
+              "line": 0
+            }
+          },
+          {
+            "type": "Feature",
+            "id": "cl_1",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -5.990000000000001,
+                  37.36
+                ],
+                [
+                  -5.965,
+                  37.37
+                ],
+                [
+                  -5.9399999999999995,
+                  37.379999999999995
+                ]
+              ]
+            },
+            "properties": {
+              "type": "scan",
+              "line": 1
+            }
+          },
+          {
+            "type": "Feature",
+            "id": "cl_2",
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -5.9902022539282465,
+                  37.36032204299625
+                ],
+                [
+                  -5.965202242545493,
+                  37.370322063635825
+                ],
+                [
+                  -5.940202231072303,
+                  37.38032208424709
+                ]
+              ]
+            },
+            "properties": {
+              "type": "scan",
+              "line": 2
+            }
+          }
+        ]
+      },
+      "centerline_geojson": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -5.99,
+            37.36
+          ],
+          [
+            -5.965,
+            37.37
+          ],
+          [
+            -5.94,
+            37.38
+          ]
+        ]
+      },
+      "epsg_out": 32630,
+      "crs_name": "WGS 84 / UTM zone 30N",
+      "transformation": "EPSG:4326 -> EPSG:32630 (pyproj/shapely projected geometry)",
+      "turn_geometry": null,
+      "photo_points": []
+    },
+    "photo_points": [
+      {
+        "index": 0,
+        "latitude": 37.359677956566884,
+        "longitude": -5.989797747873619,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 65.1904580470383,
+        "capture": false
+      },
+      {
+        "index": 1,
+        "latitude": 37.36967796110997,
+        "longitude": -5.964797696325612,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 2478.29,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 65.17258413710334,
+        "capture": false
+      },
+      {
+        "index": 2,
+        "latitude": 37.37967791531727,
+        "longitude": -5.939797770729609,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 0.0,
+        "capture": false
+      },
+      {
+        "index": 3,
+        "latitude": 37.379999999999995,
+        "longitude": -5.9399999999999995,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 245.1725841371033,
+        "capture": false
+      },
+      {
+        "index": 4,
+        "latitude": 37.37,
+        "longitude": -5.965,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 2477.98,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 245.19045809203195,
+        "capture": false
+      },
+      {
+        "index": 5,
+        "latitude": 37.36,
+        "longitude": -5.990000000000001,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 0.0,
+        "capture": false
+      },
+      {
+        "index": 6,
+        "latitude": 37.36032204299625,
+        "longitude": -5.9902022539282465,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 65.1904580920347,
+        "capture": false
+      },
+      {
+        "index": 7,
+        "latitude": 37.370322063635825,
+        "longitude": -5.965202242545493,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 2478.27,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 65.17258413709942,
+        "capture": false
+      },
+      {
+        "index": 8,
+        "latitude": 37.38032208424709,
+        "longitude": -5.940202231072303,
+        "altitude_m": 100.0,
+        "distance_along_line_m": 0.0,
+        "speed_ms": 6.84659090909091,
+        "heading_deg": 0.0,
+        "capture": false
+      }
+    ],
+    "metrics": {
+      "total_distance_m": 14948.77,
+      "estimated_time_sec": 2198.4,
+      "straight_distance_m": 0.0,
+      "transition_distance_m": 0.0,
+      "turn_distance_m": 0.0,
+      "straight_time_s": 0.0,
+      "transition_time_s": 0.0,
+      "turn_time_s": 0.0,
+      "turn_source": "overhead_fallback",
+      "battery_count": 2,
+      "gsd_cm": 2.7386,
+      "footprint_width_m": 149.86,
+      "footprint_height_m": 99.91,
+      "line_spacing_m": 52.45,
+      "photo_spacing_m": 24.98,
+      "num_lines": 3,
+      "photo_count": 594,
+      "flight_distance_m": 0.0,
+      "flight_time_s": 0.0,
+      "straight_flight_time_s": 0.0,
+      "line_count": 0,
+      "waypoint_count": 0,
+      "estimated_energy": null
+    },
+    "capture_interval": {
+      "status": "VALID",
+      "required_photo_spacing_m": 24.976,
+      "ideal_interval_s": 3.648,
+      "recommended_interval_s": 3,
+      "actual_photo_spacing_m": 20.54,
+      "effective_front_overlap": 79.44,
+      "required_front_overlap": 75.0,
+      "speed_mps": 6.85,
+      "maximum_speed_for_1s": null,
+      "planned_agl_m": 100.0,
+      "terrain_follow": false,
+      "assumed_agl_m": 100.0,
+      "assumed_footprint_length_m": 99.905
+    },
+    "capture_plan": null,
+    "turn_radius_result": null,
+    "turn_plan": null,
+    "turn_radius_warnings": [],
+    "drone_profile": null,
+    "camera_profile": null,
+    "warnings": []
+  },
+  "sha256": "ff5b13654b768d8a9c34272e45d2b1fb18cc06f22c55b601f0465effd504d56d"
+}

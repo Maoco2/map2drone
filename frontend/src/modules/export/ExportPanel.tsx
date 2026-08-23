@@ -245,7 +245,10 @@ export default function ExportPanel() {
       // .m2d of this mission shares one lineage across versions/exports.
       if (selectedFormats.includes('m2d')) {
         const anchorId = mission.lineage_id || mission.id;
-        const blob = await api.export.umm('m2d', { mission: { ...umm, mission_id: anchorId } });
+        // Fase 16B — the mission row is also the source of the normative
+        // name (planning responses carry no name); injected next to the
+        // lineage anchor exactly like mission_id.
+        const blob = await api.export.umm('m2d', { mission: { ...umm, mission_id: anchorId, name: mission.name } });
         downloadBlob(blob, buildM2dFilename(project.name, mission.name, mission.mission_version));
         setProgress(Math.round((1 / Math.max(totalSteps, 1)) * 100));
       }

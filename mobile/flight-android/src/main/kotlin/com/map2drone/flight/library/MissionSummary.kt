@@ -2,6 +2,7 @@ package com.map2drone.flight.library
 
 import com.map2drone.flight.mission.MissionRepository
 import com.map2drone.m2d.geometry.Coordinate
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -37,9 +38,10 @@ fun buildMissionSummary(entry: LibraryEntry, raw: String?): MissionSummary {
     val speed = document.speedMps.takeIf { it > 0.0 }
     val durationSeconds = if (speed != null) distance / speed else null
     val altitude = document.waypoints.firstOrNull()?.altitudeMslMeters
-    val gsd = payload?.get("metrics")?.jsonObject?.get("gsd_cm")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
-    val droneName = payload?.get("drone_profile")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull
-    val cameraName = payload?.get("camera_profile")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull
+    // Optional blocks may be absent or explicit null (contract: both = "not provided").
+    val gsd = (payload?.get("metrics") as? JsonObject)?.get("gsd_cm")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
+    val droneName = (payload?.get("drone_profile") as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
+    val cameraName = (payload?.get("camera_profile") as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
     return MissionSummary(
         entry = entry,
         distanceMeters = distance,

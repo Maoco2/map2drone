@@ -47,7 +47,9 @@ def _capture_interval_s(result) -> Optional[float]:
     return None
 
 
-def _capture_mode(result) -> str:
+def _capture_mode(result, requested: Optional[str] = None) -> str:
+    if requested:
+        return requested
     rec = _capture_interval_s(result)
     return "TIME" if rec is not None else "NONE"
 
@@ -66,14 +68,36 @@ def _turn_radius_m(result) -> Optional[float]:
     return None
 
 
-def _capture_plan_from_block(ci) -> Optional[CapturePlan]:
-    """Adapt the CaptureInterval block onto the universal CapturePlan."""
+def _capture_plan_from_block(ci, capture_mode: Optional[str] = None) -> Optional[CapturePlan]:
+    """Adapt the CaptureInterval block onto the universal CapturePlan.
+
+    Fase 16C — explicit Web capture modes (engine untouched, values copied):
+      * ``NONE``     → bare normative plan; the user opted out of capture.
+      * ``DISTANCE`` → trigger by ground distance; the spacing is copied
+        verbatim from the engine's ``required_photo_spacing_m`` (the only
+        spacing that guarantees frontal overlap). Requires an interval block,
+        i.e. a camera with usable footprint/overlap data.
+      * default      → TIME exactly as in 16A/16B.
+    """
+    if capture_mode == "NONE":
+        return CapturePlan(mode=CaptureMode.NONE, status="NONE")
     if ci is None:
+        if capture_mode == "DISTANCE":
+            raise ValueError("capture_mode=DISTANCE requires a camera (no capture interval available)")
         return None
     if hasattr(ci, "model_dump"):
         ci = ci.model_dump(mode="json")
     if not isinstance(ci, dict):
         return None
+    if capture_mode == "DISTANCE":
+        spacing = ci.get("required_photo_spacing_m")
+        if spacing is None or float(spacing) <= 0:
+            raise ValueError("capture_mode=DISTANCE requires a positive required_photo_spacing_m from the engine")
+        return CapturePlan(
+            mode=CaptureMode.DISTANCE,
+            photo_spacing_m=float(spacing),
+            status=ci.get("status") or "NONE",
+        )
     rec = ci.get("recommended_interval_s")
     ideal = ci.get("ideal_interval_s")
     scientific = ideal if ideal is not None else rec
@@ -223,8 +247,9 @@ def build_universal_mission(
     _apply_curve_sizes(wps, result.turn_radius_result)
 
     ci = result.capture_interval
+    requested_capture_mode = getattr(req, "capture_mode", None)
     capture_interval = ci.model_dump(mode="json") if hasattr(ci, "model_dump") else ci
-    capture_plan = _capture_plan_from_block(ci)
+    capture_plan = _capture_plan_from_block(ci, requested_capture_mode)
     turn_plan = _turn_plan_from_result(result.turn_radius_result, _drone_dynamics_profile(req))
 
     metrics = MissionMetrics(
@@ -277,7 +302,7 @@ def build_universal_mission(
             overlap_side=req.overlap_lateral,
             line_spacing_m=result.line_spacing,
             photo_spacing_m=result.photo_spacing,
-            capture_mode=_capture_mode(result),
+            capture_mode=_capture_mode(result, requested_capture_mode),
             turn_mode=_turn_mode(req, result),
             turn_radius_m=_turn_radius_m(result),
             turn_radius_result=result.turn_radius_result,

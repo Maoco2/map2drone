@@ -199,6 +199,11 @@ def test_m2d_endpoint_roundtrip(mission):
     assert envelope["format"] == "M2D"
     assert envelope["mission"]["producer"] == PRODUCER_WEB
     assert envelope["sha256"] == payload_sha256(envelope["payload"])
-    assert envelope["payload"]["waypoints"] == payload["waypoints"]
+    # Fase 16B: the .m2d contract is null-free — compare against the input
+    # with the same optional=None → ABSENT policy applied.
+    from app.api.v1.endpoints import _strip_nulls
+
+    expected = _strip_nulls(mission.model_dump(mode="json", exclude_none=True))
+    assert envelope["payload"]["waypoints"] == expected["waypoints"]
     assert "Content-Disposition" in resp.headers
     assert resp.headers["Content-Disposition"].endswith(".m2d\"")
