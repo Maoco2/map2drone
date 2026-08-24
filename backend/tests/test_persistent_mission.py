@@ -12,13 +12,13 @@ import json
 import sqlite3
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.core.database import Base
 from app.core.migrations import ensure_migrations
 from app.core.mission_types import MissionType, normalize_mission_type
-from app.models.schemas import Camera, Drone, Mission, Project, User
+from app.models.schemas import Camera, Mission, Project, User
 
 
 @pytest.fixture()
@@ -58,7 +58,10 @@ def _mission_grid_payload() -> dict:
     return {
         "polygon": json.dumps({"type": "Polygon", "coordinates": [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]]}),
         "parameters": json.dumps(
-            {"altitude": 120, "overlap_frontal": 75, "overlap_lateral": 65, "drone_id": "d1", "camera_id": "c1", "altitude_mode": "takeoff"},
+            {
+                "altitude": 120, "overlap_frontal": 75, "overlap_lateral": 65,
+                "drone_id": "d1", "camera_id": "c1", "altitude_mode": "takeoff",
+            },
         ),
         "waypoints": json.dumps([{"latitude": 1.0, "longitude": 1.0, "altitude": 120, "heading": 90}]),
         "grid_result": json.dumps({"total_distance": 1000.0, "photo_count": 10}),
@@ -69,9 +72,15 @@ def _mission_corridor_payload() -> dict:
     centerline = {"type": "LineString", "coordinates": [[-3.6, 37.1], [-3.55, 37.1], [-3.5, 37.1]]}
     return {
         "centerline": json.dumps(centerline),
-        "polygon": json.dumps({"type": "Polygon", "coordinates": [[[-3.6, 37.0], [-3.5, 37.0], [-3.5, 37.2], [-3.6, 37.2], [-3.6, 37.0]]]}),
+        "polygon": json.dumps(
+            {"type": "Polygon", "coordinates": [[[-3.6, 37.0], [-3.5, 37.0], [-3.5, 37.2], [-3.6, 37.2], [-3.6, 37.0]]]}
+        ),
         "parameters": json.dumps(
-            {"altitude": 100, "overlap_frontal": 75, "overlap_lateral": 65, "drone_id": "d1", "camera_id": "c1", "altitude_mode": "takeoff", "width_left": 100, "width_right": 100},
+            {
+                "altitude": 100, "overlap_frontal": 75, "overlap_lateral": 65,
+                "drone_id": "d1", "camera_id": "c1", "altitude_mode": "takeoff",
+                "width_left": 100, "width_right": 100,
+            },
         ),
         "waypoints": json.dumps([{"latitude": 37.1, "longitude": -3.6, "altitude": 100, "heading": 90}]),
         "grid_result": json.dumps({"total_distance": 900.0, "photo_count": 8}),
@@ -84,7 +93,10 @@ def uuid4() -> str:
     return str(uuid.uuid4())
 
 
-def _save_mission(db, project, *, mission_type="AREA_GRID", name="M", centerline=None, polygon="", params="", waypoints="", grid_result="") -> Mission:
+def _save_mission(
+    db, project, *, mission_type="AREA_GRID", name="M", centerline=None,
+    polygon="", params="", waypoints="", grid_result="",
+) -> Mission:
     m = Mission(
         project_id=project.id,
         name=name,
@@ -171,7 +183,8 @@ def test_linear_corridor_round_trip_centerline_exact(session_factory):
     p = _mission_corridor_payload()
     m = _save_mission(
         db, proj, name="Corridor A", mission_type="LINEAR_CORRIDOR",
-        centerline=p["centerline"], polygon=p["polygon"], params=p["parameters"], waypoints=p["waypoints"], grid_result=p["grid_result"],
+        centerline=p["centerline"], polygon=p["polygon"], params=p["parameters"],
+        waypoints=p["waypoints"], grid_result=p["grid_result"],
     )
     reloaded = db.query(Mission).filter(Mission.id == m.id).one()
     assert reloaded.mission_type == "LINEAR_CORRIDOR"
@@ -184,7 +197,10 @@ def test_linear_corridor_round_trip_centerline_exact(session_factory):
 def test_parameters_exact_round_trip(session_factory):
     db = session_factory()
     proj = _project(db)
-    params = {"altitude": 150, "overlap_frontal": 80, "overlap_lateral": 70, "drone_id": "d1", "camera_id": "c1", "altitude_mode": "ground"}
+    params = {
+        "altitude": 150, "overlap_frontal": 80, "overlap_lateral": 70,
+        "drone_id": "d1", "camera_id": "c1", "altitude_mode": "ground",
+    }
     m = _save_mission(db, proj, name="P", params=json.dumps(params))
     reloaded = db.query(Mission).filter(Mission.id == m.id).one()
     assert json.loads(reloaded.parameters_json) == params
@@ -193,7 +209,10 @@ def test_parameters_exact_round_trip(session_factory):
 def test_generated_waypoints_round_trip(session_factory):
     db = session_factory()
     proj = _project(db)
-    wps = [{"latitude": 1.0, "longitude": 2.0, "altitude": 120, "heading": 90}, {"latitude": 1.1, "longitude": 2.1, "altitude": 120, "heading": 90}]
+    wps = [
+        {"latitude": 1.0, "longitude": 2.0, "altitude": 120, "heading": 90},
+        {"latitude": 1.1, "longitude": 2.1, "altitude": 120, "heading": 90},
+    ]
     m = _save_mission(db, proj, name="W", waypoints=json.dumps(wps))
     reloaded = db.query(Mission).filter(Mission.id == m.id).one()
     assert json.loads(reloaded.waypoints_json) == wps
@@ -216,7 +235,10 @@ def test_legacy_corridor_centerline_in_grid_result_fallback_source(session_facto
     proj = _project(db)
     centerline = {"type": "LineString", "coordinates": [[-3.6, 37.1], [-3.5, 37.1]]}
     grid_result = {"total_distance": 900.0, "geometry": {"centerline_geojson": centerline}}
-    m = _save_mission(db, proj, mission_type="linear_corridor", name="Legacy Corridor", centerline=None, grid_result=json.dumps(grid_result))
+    m = _save_mission(
+        db, proj, mission_type="linear_corridor", name="Legacy Corridor",
+        centerline=None, grid_result=json.dumps(grid_result),
+    )
     reloaded = db.query(Mission).filter(Mission.id == m.id).one()
     assert reloaded.centerline_geojson is None  # legacy: no dedicated column
     blob = json.loads(reloaded.grid_result_json)
@@ -235,7 +257,10 @@ def test_migration_is_additive_and_preserves_rows(tmp_path):
         "grid_result_json TEXT, created_at DATETIME, updated_at DATETIME)"
     )
     for i in range(43):
-        con.execute("INSERT INTO missions (id, project_id, name) VALUES (?, ?, ?)", (f"legacy-{i}", "p", f"Mission {i}"))
+        con.execute(
+            "INSERT INTO missions (id, project_id, name) VALUES (?, ?, ?)",
+            (f"legacy-{i}", "p", f"Mission {i}"),
+        )
     con.commit()
     con.close()
 
@@ -264,7 +289,10 @@ def test_generate_does_not_create_mission(session_factory):
     cam = _camera(db)
     proj = _project(db)
     req = GridRequest(
-        polygon={"type": "Polygon", "coordinates": [[[-3.6, 37.1], [-3.6, 37.2], [-3.5, 37.2], [-3.5, 37.1], [-3.6, 37.1]]]},
+        polygon={
+            "type": "Polygon",
+            "coordinates": [[[-3.6, 37.1], [-3.6, 37.2], [-3.5, 37.2], [-3.5, 37.1], [-3.6, 37.1]]],
+        },
         altitude=100,
         overlap_frontal=75,
         overlap_lateral=65,
@@ -284,14 +312,21 @@ def test_save_creates_and_persists_mission(session_factory):
 
     db = session_factory()
     proj = _project(db)
-    created = create_mission(proj.id, MissionCreate(name="Saved", mission_type="AREA_GRID"), user_id=proj.user_id, db=db)
+    created = create_mission(
+        proj.id, MissionCreate(name="Saved", mission_type="AREA_GRID"),
+        user_id=proj.user_id, db=db,
+    )
     assert created.lineage_id is not None
     assert created.mission_version == 1
     assert created.parent_version is None
     assert normalize_mission_type(created.mission_type) == "AREA_GRID"
 
     centerline = json.dumps({"type": "LineString", "coordinates": [[-3.6, 37.1], [-3.5, 37.1]]})
-    updated = update_mission(created.id, MissionUpdate(centerline_geojson=centerline, parameters_json=json.dumps({"altitude": 100})), user_id=proj.user_id, db=db)
+    updated = update_mission(
+        created.id,
+        MissionUpdate(centerline_geojson=centerline, parameters_json=json.dumps({"altitude": 100})),
+        user_id=proj.user_id, db=db,
+    )
     assert updated.centerline_geojson == centerline
     assert updated.lineage_id == created.lineage_id
     assert updated.mission_version == created.mission_version
