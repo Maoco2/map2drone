@@ -41,6 +41,9 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+    # Fase 18B — 7-day refresh token (typed JWT). Optional so the historical
+    # Web flow keeps working unchanged; the Web does not store it.
+    refresh_token: Optional[str] = None
 
 
 class ProjectCreate(BaseModel):
@@ -110,6 +113,38 @@ class MissionResponse(BaseModel):
     @classmethod
     def _canonical_type(cls, v: str) -> str:
         return normalize_mission_type(v)
+
+
+class MissionCatalogItem(BaseModel):
+    """Fase 18B — lightweight catalog entry for Map2Drone Flight.
+
+    Every field is read from persisted columns (or light JSON parsing of the
+    persisted strings). No planning engine runs to build this payload.
+    """
+
+    mission_id: str
+    project_id: str
+    name: str
+    mission_type: str
+    lineage_id: Optional[str] = None
+    mission_version: int = 1
+    parent_version: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+    has_plan: bool = False
+    altitude_m: Optional[float] = None
+    waypoint_count: Optional[int] = None
+    total_distance_m: Optional[float] = None
+    estimated_time_sec: Optional[float] = None
+    gsd_cm: Optional[float] = None
+    drone_name: Optional[str] = None
+    camera_name: Optional[str] = None
+
+
+class MissionCatalogResponse(BaseModel):
+    project_id: str
+    project_name: str
+    items: list[MissionCatalogItem]
 
 
 class WaypointSchema(BaseModel):

@@ -1,10 +1,23 @@
+import hashlib
+import json
+import re
 import uuid
+from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.auth import create_access_token, get_current_user_id, hash_password, verify_password
+from app.core.auth import (
+    REFRESH_TOKEN_TYPE,
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    get_current_user_id,
+    hash_password,
+    verify_password,
+)
 from app.core.database import Base, engine, get_db
 from app.core.migrations import ensure_migrations
 from app.core.mission_types import normalize_mission_type
@@ -34,6 +47,8 @@ from app.schemas.schemas import (
     GSDRequest,
     GSDResponse,
     LoginRequest,
+    MissionCatalogItem,
+    MissionCatalogResponse,
     MissionCreate,
     MissionResponse,
     MissionUpdate,
@@ -84,7 +99,8 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
     token = create_access_token({"sub": user.id})
-    return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
+    refresh = create_refresh_token({"sub": user.id})
+    return TokenResponse(access_token=token, refresh_token=refresh, user=UserResponse.model_validate(user))
 
 
 @router.post("/auth/login", response_model=TokenResponse)
@@ -93,7 +109,37 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     if not user or not verify_password(req.password, user.hashed_password):
         raise HTTPException(401, "Invalid email or password")
     token = create_access_token({"sub": user.id})
-    return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
+    refresh = create_refresh_token({"sub": user.id})
+    return TokenResponse(access_token=token, refresh_token=refresh, user=UserResponse.model_validate(user))
+
+
+@router.post("/auth/refresh", response_model=TokenResponse)
+def refresh_session(
+    credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer()),
+    db: Session = Depends(get_db),
+):
+    """Fase 18B — trade a 7-day typed refresh token for a fresh session.
+
+    Stateless by design (fits the existing HS256 JWT architecture, no new
+    persistence): the refresh token is distinguishable by its ``type`` claim,
+    cannot authorize normal endpoints, and is rotated on every use. Revocation
+    therefore has a bounded 7-day window — an accepted tradeoff documented in
+    phase-18b; server-side revocation would require a token store.
+    """
+    from jose import JWTError
+
+    try:
+        payload = decode_token(credentials.credentials, expected_type=REFRESH_TOKEN_TYPE)
+    except JWTError:
+        raise HTTPException(401, "Invalid refresh token")
+    user = db.query(User).filter(User.id == payload["sub"]).first()
+    if not user:
+        raise HTTPException(401, "Invalid refresh token")
+    return TokenResponse(
+        access_token=create_access_token({"sub": user.id}),
+        refresh_token=create_refresh_token({"sub": user.id}),
+        user=UserResponse.model_validate(user),
+    )
 
 
 @router.get("/auth/me", response_model=UserResponse)
@@ -201,19 +247,41 @@ def list_missions(project_id: str, user_id: str = Depends(get_current_user_id), 
     return db.query(Mission).filter(Mission.project_id == project_id).order_by(Mission.created_at.desc()).all()
 
 
-@router.get("/missions/{mission_id}", response_model=MissionResponse)
-def get_mission(mission_id: str, db: Session = Depends(get_db)):
-    mission = db.query(Mission).filter(Mission.id == mission_id).first()
-    if not mission:
+def _owned_mission(db: Session, mission_id: str, user_id: str) -> Mission:
+    """Fase 18B (G3 fix) — a mission is addressable only by its owner.
+
+    Ownership path: ``Mission.project_id → Project.user_id``. Both a missing
+    mission and a mission owned by someone else return 404 with the same
+    message, so knowledge of a UUID reveals nothing about existence.
+    """
+    row = (
+        db.query(Mission)
+        .join(Project, Mission.project_id == Project.id)
+        .filter(Mission.id == mission_id, Project.user_id == user_id)
+        .first()
+    )
+    if not row:
         raise HTTPException(404, "Mission not found")
-    return mission
+    return row
+
+
+@router.get("/missions/{mission_id}", response_model=MissionResponse)
+def get_mission(
+    mission_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return _owned_mission(db, mission_id, user_id)
 
 
 @router.put("/missions/{mission_id}", response_model=MissionResponse)
-def update_mission(mission_id: str, req: MissionUpdate, db: Session = Depends(get_db)):
-    mission = db.query(Mission).filter(Mission.id == mission_id).first()
-    if not mission:
-        raise HTTPException(404, "Mission not found")
+def update_mission(
+    mission_id: str,
+    req: MissionUpdate,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    mission = _owned_mission(db, mission_id, user_id)
     for key, val in req.model_dump(exclude_unset=True).items():
         if val is not None:
             setattr(mission, key, val)
@@ -223,13 +291,111 @@ def update_mission(mission_id: str, req: MissionUpdate, db: Session = Depends(ge
 
 
 @router.delete("/missions/{mission_id}")
-def delete_mission(mission_id: str, db: Session = Depends(get_db)):
-    mission = db.query(Mission).filter(Mission.id == mission_id).first()
-    if not mission:
-        raise HTTPException(404, "Mission not found")
+def delete_mission(
+    mission_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    mission = _owned_mission(db, mission_id, user_id)
     db.delete(mission)
     db.commit()
     return {"ok": True}
+
+
+# ── Fase 18B — lightweight catalog for Map2Drone Flight ─────────────────────
+
+
+def _parse_json_dict(raw):
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else None
+    except (ValueError, TypeError):
+        return None
+
+
+def _catalog_item_for(db: Session, mission: Mission) -> MissionCatalogItem:
+    """Build a catalog entry strictly from persisted strings.
+
+    Light JSON parsing only (counts/scalars); no planning or export engine
+    runs here. Anything unparsable degrades to null, never an error.
+    """
+    params = _parse_json_dict(mission.parameters_json) or {}
+    grid = _parse_json_dict(mission.grid_result_json) or {}
+
+    waypoint_count = None
+    try:
+        wps = json.loads(mission.waypoints_json) if mission.waypoints_json else None
+        if isinstance(wps, list):
+            waypoint_count = len(wps)
+    except (ValueError, TypeError):
+        pass
+    if waypoint_count is None and isinstance(grid.get("waypoints"), list):
+        waypoint_count = len(grid["waypoints"])
+
+    drone_name = camera_name = None
+    drone_id = params.get("drone_id")
+    if drone_id:
+        drone = db.query(Drone).filter(Drone.id == drone_id).first()
+        if drone:
+            drone_name = drone.name
+            if drone.camera_id:
+                camera = db.query(Camera).filter(Camera.id == drone.camera_id).first()
+                camera_name = camera.name if camera else None
+
+    def _num(value):
+        try:
+            value = float(value)
+            return value if value > 0 else None
+        except (TypeError, ValueError):
+            return None
+
+    return MissionCatalogItem(
+        mission_id=mission.id,
+        project_id=mission.project_id,
+        name=mission.name,
+        mission_type=normalize_mission_type(mission.mission_type),
+        lineage_id=mission.lineage_id,
+        mission_version=mission.mission_version,
+        parent_version=mission.parent_version,
+        created_at=mission.created_at,
+        updated_at=mission.updated_at,
+        has_plan=bool(grid.get("waypoints")),
+        altitude_m=_num(params.get("altitude")),
+        waypoint_count=waypoint_count,
+        total_distance_m=_num(grid.get("total_distance")),
+        estimated_time_sec=_num(grid.get("estimated_time_sec")),
+        gsd_cm=_num(grid.get("gsd")),
+        drone_name=drone_name,
+        camera_name=camera_name,
+    )
+
+
+@router.get("/projects/{project_id}/missions/catalog", response_model=MissionCatalogResponse)
+def mission_catalog(
+    project_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Metadata-only listing for the Flight remote library (no heavy JSON).
+
+    The full-payload listing (GET .../missions) is untouched for the Web.
+    """
+    proj = db.query(Project).filter(Project.id == project_id, Project.user_id == user_id).first()
+    if not proj:
+        raise HTTPException(404, "Project not found")
+    missions = (
+        db.query(Mission)
+        .filter(Mission.project_id == project_id)
+        .order_by(Mission.created_at.desc())
+        .all()
+    )
+    return MissionCatalogResponse(
+        project_id=proj.id,
+        project_name=proj.name,
+        items=[_catalog_item_for(db, m) for m in missions],
+    )
 
 
 # ── Drones & Cameras ────────────────────────────────────────────────────────
@@ -645,26 +811,25 @@ def _validate_capture_plan(plan) -> None:
         raise HTTPException(400, "invalid capture plan: DISTANCE requires photo_spacing_m > 0")
 
 
-@router.post("/export/umm/{fmt}")
-def export_umm(fmt: str, req: ExportUmmRequest):
-    """Export a Universal Mission directly (no legacy rebuild — Fase 10F-5/12).
+def _export_universal(fmt: str, mission_blob, options):
+    """Fase 18B — single certified export path shared by POST /export/umm/{fmt}
+    and the mission download endpoint.
 
-    The mission is transformed through ``from_universal_mission`` and serialized
-    by the real exporter, so the resulting file represents exactly the evaluated
-    winner. Optional ``options`` override exporter options (e.g. LCHM
-    ``path_mode``); every value is otherwise read from the mission.
+    Extracted verbatim from ``export_umm`` so both entry points run exactly
+    the same parser → adapter → validate → exporter pipeline (zero second
+    encoder, zero regeneration).
     """
     try:
-        mission = parse_mission_blob(req.mission)
+        mission = parse_mission_blob(mission_blob)
         exporter = get_exporter(fmt)
     except (ValueError, TypeError) as e:
         raise HTTPException(400, f"Invalid export request: {e}")
 
     export_data = from_universal_mission(mission)
     _validate_capture_plan(mission.capture_plan)
-    if req.options:
+    if options:
         merged = dict(export_data.options or {})
-        merged.update(req.options)
+        merged.update(options)
         export_data.options = merged
 
     # The .m2d exporter wraps the canonical UMM payload verbatim (versioning,
@@ -686,10 +851,21 @@ def export_umm(fmt: str, req: ExportUmmRequest):
             },
         )
     try:
-        result = exporter.export(export_data)
+        return exporter.export(export_data)
     except Exception as e:
         raise HTTPException(400, f"Export failed: {e}")
-    return _export_response_for(result)
+
+
+@router.post("/export/umm/{fmt}")
+def export_umm(fmt: str, req: ExportUmmRequest):
+    """Export a Universal Mission directly (no legacy rebuild — Fase 10F-5/12).
+
+    The mission is transformed through ``from_universal_mission`` and serialized
+    by the real exporter, so the resulting file represents exactly the evaluated
+    winner. Optional ``options`` override exporter options (e.g. LCHM
+    ``path_mode``); every value is otherwise read from the mission.
+    """
+    return _export_response_for(_export_universal(fmt, req.mission, req.options))
 
 
 @router.post("/export/check-umm", response_model=ExportCheckUmmResponse)
@@ -706,6 +882,76 @@ def check_export_umm(req: ExportCheckUmmRequest):
         except ValueError:
             continue
     return ExportCheckUmmResponse(items=items)
+
+
+# ── Fase 18B — .m2d download of a saved mission ─────────────────────────────
+
+
+def _sanitize_filename_part(value: str) -> str:
+    """Mirror of the Web sanitizer (exportMission.ts sanitizeFilenamePart)."""
+    part = re.sub(r"[^A-Za-z0-9_.\- ]", "_", value or "").strip()
+    return re.sub(r"[\s_]+", "_", part)
+
+
+def _m2d_download_filename(project_name: str, mission_name: str, version) -> str:
+    project = _sanitize_filename_part(project_name) or "Project"
+    name = _sanitize_filename_part(mission_name) or "Mission"
+    return f"{project}_{name}_v{version if version else 1}.m2d"
+
+
+@router.get("/missions/{mission_id}/export/m2d")
+def download_mission_m2d(
+    mission_id: str,
+    if_none_match: Optional[str] = Header(default=None, alias="If-None-Match"),
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Download the certified .m2d of a saved mission (owner-only).
+
+    The persisted ``grid_result_json`` is the normative UMM blob saved by the
+    repaired Web pipeline (Fase 16B): it is fed verbatim into the SAME
+    certified pipeline as POST /export/umm/m2d — legacy rows are normalized
+    by the existing certified route (``parse_mission_blob``/``_normative_source``),
+    nothing is regenerated, no second encoder exists. Conditional requests are
+    supported with an ETag derived from the SHA-256 of the exact bytes served
+    (no second hash of the payload is invented).
+    """
+    mission = _owned_mission(db, mission_id, user_id)
+
+    blob = None
+    if mission.grid_result_json:
+        try:
+            candidate = json.loads(mission.grid_result_json)
+            if isinstance(candidate, dict) and candidate.get("waypoints"):
+                blob = candidate
+        except (ValueError, TypeError):
+            blob = None
+    if blob is None:
+        raise HTTPException(409, "Mission has no saved plan to export")
+
+    # Same lineage anchor and normative name the Web injects before export.
+    blob["mission_id"] = mission.lineage_id or mission.id
+    blob["name"] = mission.name
+
+    result = _export_universal("m2d", blob, None)
+    content = result.data if isinstance(result.data, bytes) else str(result.data).encode("utf-8")
+
+    etag = hashlib.sha256(content).hexdigest()
+    headers = {"ETag": f'"{etag}"'}
+    client_etag = (if_none_match or "").strip()
+    if client_etag.startswith("W/"):
+        client_etag = client_etag[2:]
+    if client_etag.strip('"') == etag:
+        return Response(status_code=304, headers=headers)
+
+    project = db.query(Project).filter(Project.id == mission.project_id).first()
+    filename = (
+        _m2d_download_filename(project.name if project else "", mission.name, mission.mission_version)
+        if project
+        else result.filename
+    )
+    headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return Response(content=content, media_type=result.mime_type, headers=headers)
 
 
 @router.post("/export/{fmt}")

@@ -291,7 +291,7 @@ def test_save_creates_and_persists_mission(session_factory):
     assert normalize_mission_type(created.mission_type) == "AREA_GRID"
 
     centerline = json.dumps({"type": "LineString", "coordinates": [[-3.6, 37.1], [-3.5, 37.1]]})
-    updated = update_mission(created.id, MissionUpdate(centerline_geojson=centerline, parameters_json=json.dumps({"altitude": 100})), db=db)
+    updated = update_mission(created.id, MissionUpdate(centerline_geojson=centerline, parameters_json=json.dumps({"altitude": 100})), user_id=proj.user_id, db=db)
     assert updated.centerline_geojson == centerline
     assert updated.lineage_id == created.lineage_id
     assert updated.mission_version == created.mission_version
