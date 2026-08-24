@@ -11,7 +11,6 @@ Covers:
 """
 
 import io
-import json
 import zipfile
 
 import pytest

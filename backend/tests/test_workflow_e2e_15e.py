@@ -55,16 +55,16 @@ def client(tmp_path):
     )
     Base.metadata.create_all(engine)
     ensure_migrations(engine)
-    Session = sessionmaker(bind=engine, autocommit=False, autoflush=False)
+    session_factory = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
     def _override_get_db():
-        db = Session()
+        db = session_factory()
         try:
             yield db
         finally:
             db.close()
 
-    db = Session()
+    db = session_factory()
     db.add(User(id=USER_ID, full_name="WF", email="wf@x.io", hashed_password="x"))
     db.add(Camera(id=CAMERA_ID, name="20MP", sensor_width_mm=13.2, sensor_height_mm=8.8,
                   image_width_px=5472, image_height_px=3648, focal_length_mm=8.8,
