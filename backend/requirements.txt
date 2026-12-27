@@ -1,6 +1,6 @@
 fastapi>=0.115.0
 uvicorn[standard]
-sqlalchemy>=2.0
+sqlalchemy==2.0.51
 geoalchemy2
 psycopg2-binary
 alembic
