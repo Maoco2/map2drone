@@ -89,6 +89,7 @@ export interface Drone {
 }
 
 export interface Camera {
+  timed_intervals_s?: number[] | null;
   id: string;
   name: string;
   sensor_width_mm: number;

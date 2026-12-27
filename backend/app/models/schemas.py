@@ -88,3 +88,10 @@ class Camera(Base):
     pixel_size_um = Column(Float, default=0)
     shutter_speed_s = Column(Float, default=0.001)
     shutter_type = Column(String(20), default="electronic")
+
+    @property
+    def timed_intervals_s(self):
+        # https://www.dji.com/uk/lito-x1/specs — Still Photography Modes
+        if self.id == "cam-lito-x1-12mp":
+            return (2, 3, 5, 7, 10, 15, 20, 30, 60)
+        return None

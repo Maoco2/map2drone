@@ -33,10 +33,11 @@ export default function CaptureModeCard({ drone, camera }: CaptureModeCardProps)
       altitude: Number(altitude),
       camera,
       drone,
+      captureMode,
       frontOverlap: Number(overlapFrontal),
       terrainFollow: altitudeMode === 'ground',
     });
-  }, [camera, drone, altitude, overlapFrontal, altitudeMode]);
+  }, [camera, drone, altitude, overlapFrontal, altitudeMode, captureMode]);
 
   const info = CAPTURE_MODE_INFO[captureMode];
 

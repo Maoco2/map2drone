@@ -66,6 +66,7 @@ export function computeCaptureInterval(
   footprintLengthM: number,
   frontOverlap: number,
   flightSpeedMps: number,
+  intervals?: number[] | null,
 ): CaptureIntervalResult {
   const requiredFrontOverlap = Number.isFinite(frontOverlap) ? frontOverlap : 0;
   const speedMps = Number.isFinite(flightSpeedMps) ? flightSpeedMps : 0;
@@ -95,6 +96,7 @@ export function computeCaptureInterval(
 
   let recommended: number | undefined;
   for (let k = top; k >= bottom; k--) {
+    if (intervals?.length && !intervals.includes(k)) continue;
     const candidate = k;
     if (candidate * flightSpeedMps <= requiredPhotoSpacingM * (1 + EPS)) {
       recommended = candidate;
@@ -112,7 +114,7 @@ export function computeCaptureInterval(
       effective_front_overlap: undefined,
       required_front_overlap: frontOverlap,
       speed_mps: flightSpeedMps,
-      maximum_speed_for_1s: requiredPhotoSpacingM / DEFAULT_MIN_INTERVAL_S,
+      maximum_speed_for_1s: requiredPhotoSpacingM / (intervals?.length ? Math.min(...intervals) : DEFAULT_MIN_INTERVAL_S),
     };
   }
 
@@ -160,6 +162,7 @@ export function computeLiveCapture(opts: {
   camera: Camera;
   drone?: Drone;
   frontOverlap: number;
+  captureMode?: string;
   terrainFollow?: boolean;
   groundElevations?: (number | null | undefined)[];
 }): LiveCapture {
@@ -168,9 +171,14 @@ export function computeLiveCapture(opts: {
   const assumedAglM = terrainFollow ? computeMinimumPlausibleAgl(opts.altitude, opts.groundElevations) : opts.altitude;
   const gsd = calcGsd(assumedAglM, opts.camera.focal_length_mm, opts.camera.pixel_size_um);
   const [footprintWidth, footprintLength] = calcFootprint(gsd, opts.camera.image_width_px, opts.camera.image_height_px);
-  const speedMps = calcRecommendedSpeedMps(gsd, opts.camera, opts.drone?.max_speed_ms);
+  const intervals = opts.camera.timed_intervals_s;
+  let speedMps = calcRecommendedSpeedMps(gsd, opts.camera, opts.drone?.max_speed_ms);
+  if (intervals?.length && opts.captureMode !== 'NONE') {
+    const limit = footprintLength * (1 - opts.frontOverlap / 100) / Math.min(...intervals);
+    speedMps = Math.floor(Math.min(speedMps, limit) * 100 + EPS) / 100;
+  }
   const result: CaptureIntervalResult = {
-    ...computeCaptureInterval(footprintLength, opts.frontOverlap, speedMps),
+    ...computeCaptureInterval(footprintLength, opts.frontOverlap, speedMps, intervals),
     planned_agl_m: plannedAglM,
     terrain_follow: terrainFollow,
     assumed_agl_m: assumedAglM,

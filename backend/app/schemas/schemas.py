@@ -352,6 +352,7 @@ class DroneResponse(BaseModel):
 
 
 class CameraResponse(BaseModel):
+    timed_intervals_s: Optional[list[int]] = None
     id: str
     name: str
     sensor_width_mm: float

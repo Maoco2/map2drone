@@ -284,3 +284,22 @@ describe('buildCopyConfigText', () => {
     expect(text).toContain('Huella fotográfica: 59.9 m');
   });
 });
+
+describe('DJI Lito X1 · disparo temporizado', () => {
+  const camera: Camera = {
+    id: 'cam-lito-x1-12mp', name: 'Lito X1', sensor_width_mm: 9.6, sensor_height_mm: 7.2,
+    image_width_px: 4032, image_height_px: 3024, focal_length_mm: 6.7, pixel_size_um: 9600 / 4032,
+    timed_intervals_s: [2, 3, 5, 7, 10, 15, 20, 30, 60],
+  };
+  it('limita la velocidad para garantizar el traslape a 2 s', () => {
+    const live = computeLiveCapture({ altitude: 80, camera, frontOverlap: 85 });
+    expect(live.gsd).toBeCloseTo(2.8429, 4);
+    expect(live.speedMps).toBe(6.44);
+    expect(live.result.recommended_interval_s).toBe(2);
+    expect(live.result.effective_front_overlap).toBeGreaterThanOrEqual(85);
+  });
+  it('evita recomendar 4 segundos', () => {
+    const live = computeLiveCapture({ altitude: 80, camera, frontOverlap: 65 });
+    expect(live.result.recommended_interval_s).toBe(3);
+  });
+});

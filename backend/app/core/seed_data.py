@@ -6,7 +6,34 @@ from app.models.schemas import Camera, Drone
 # Camera sensors – each unique sensor gets an id and full specs
 # ---------------------------------------------------------------------------
 
+# DJI Lito X1 specs: 12 MP timed shots, standard battery, Normal mode.
+# Geometry from dronnix-io/flypath_engine profiles/drones.json (2d067a88),
+# FC9589 EXIF. The 1/1000 s exposure is a survey assumption, not a camera setting.
+LITO_CAMERA = dict(
+    id="cam-lito-x1-12mp",
+    name="DJI Lito X1 · 12 MP (4032 × 3024)",
+    sensor_width_mm=9.6,
+    sensor_height_mm=7.2,
+    image_width_px=4032,
+    image_height_px=3024,
+    focal_length_mm=6.7,
+    pixel_size_um=9600 / 4032,
+    shutter_speed_s=0.001,
+    shutter_type="electronic",
+)
+LITO_DRONE = dict(
+    id="dji-lito-x1",
+    name="Lito X1",
+    manufacturer="DJI",
+    weight_kg=0.249,
+    max_speed_ms=12,
+    flight_time_min=36,
+    max_altitude_m=4500,
+    camera_id=LITO_CAMERA["id"],
+)
+
 CAMERAS: list[Camera] = [
+    Camera(**LITO_CAMERA),
     # --- 4/3" CMOS 20 MP (Hasselblad / Mecanico) – Mavic 3 / M3E ---
     Camera(
         id="cam-43-20mp",
@@ -1053,6 +1080,7 @@ DRONES: list[Drone] = [
         max_altitude_m=5000,
         camera_id="cam-x7",
     ),
+    Drone(**LITO_DRONE),
     Drone(
         id="dji-mini4p",
         name="Mini 4 Pro",

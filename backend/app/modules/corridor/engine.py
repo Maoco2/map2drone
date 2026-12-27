@@ -22,6 +22,7 @@ from app.core.photogrammetry.capture_interval import (
     build_capture_interval_block,
     compute_capture_interval,
     compute_minimum_plausible_agl,
+    limit_capture_speed,
 )
 from app.models.schemas import Drone
 from app.modules.planning.core.camera import get_camera_required
@@ -425,6 +426,34 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
     if len(waypoints) < 2:
         raise ValueError("Corridor too short for the selected parameters")
 
+    # Universal capture interval recommendation (front overlap -> photo interval)
+    # Terrain-follow waypoints track the reference ground at the requested AGL;
+    # the conservative minimum footprint only subtracts a small DEM slop so the
+    # requested front overlap is kept even where the drone gets closer to the
+    # ground than the planned altitude.
+    ci_agl = req.altitude
+    if wp_mode == "terrain":
+        ci_agl = compute_minimum_plausible_agl(
+            requested_agl_m=req.altitude,
+            ground_elevations=terrain_elevations if terrain_elevations else [],
+            terrain_slop_m=dem_elevation_threshold,
+        )
+    gsd_ci = calc_gsd(ci_agl, camera.focal_length_mm, camera.pixel_size_um)
+    _, fh_ci = calc_footprint(gsd_ci, camera.image_width_px, camera.image_height_px)
+
+    intervals = getattr(camera, "timed_intervals_s", None)
+    if intervals and req.capture_mode != "NONE":
+        recommended_speed_ms = limit_capture_speed(recommended_speed_ms, fh_ci, req.overlap_frontal, intervals)
+        if recommended_speed_ms < 0.1:
+            raise ValueError("Aumenta la altura o reduce el traslape para mantener al menos 0,1 m/s.")
+    ci = compute_capture_interval(
+        allowed_intervals_s=intervals,
+        min_interval_s=min(intervals) if intervals else 1.0,
+        footprint_length_m=fh_ci,
+        front_overlap=req.overlap_frontal,
+        flight_speed_mps=recommended_speed_ms,
+    )
+
     # Metrics (Planning Core: UTM distance, real turn times when a turn-radius
     # plan is configured, otherwise the documented per-line overhead fallback,
     # unified battery requirements)
@@ -454,27 +483,6 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
 
     # Authoritative photo points (EPSG:4326)
     photo_points = photo_points_to_dicts(annotate_photo_points(waypoints, recommended_speed_ms))
-
-    # Universal capture interval recommendation (front overlap -> photo interval)
-    # Terrain-follow waypoints track the reference ground at the requested AGL;
-    # the conservative minimum footprint only subtracts a small DEM slop so the
-    # requested front overlap is kept even where the drone gets closer to the
-    # ground than the planned altitude.
-    ci_agl = req.altitude
-    if wp_mode == "terrain":
-        ci_agl = compute_minimum_plausible_agl(
-            requested_agl_m=req.altitude,
-            ground_elevations=terrain_elevations if terrain_elevations else [],
-            terrain_slop_m=dem_elevation_threshold,
-        )
-    gsd_ci = calc_gsd(ci_agl, camera.focal_length_mm, camera.pixel_size_um)
-    _, fh_ci = calc_footprint(gsd_ci, camera.image_width_px, camera.image_height_px)
-
-    ci = compute_capture_interval(
-        footprint_length_m=fh_ci,
-        front_overlap=req.overlap_frontal,
-        flight_speed_mps=recommended_speed_ms,
-    )
 
     return CorridorResponse(
         waypoints=waypoints,

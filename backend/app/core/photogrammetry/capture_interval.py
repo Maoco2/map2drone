@@ -57,6 +57,14 @@ class CaptureIntervalResult:
     status: str
 
 
+def limit_capture_speed(speed, footprint_length, overlap, intervals):
+    """Keep the minimum timed shot feasible even after exporting speed at 0.01 m/s."""
+    if not intervals:
+        return speed
+    limit = footprint_length * (1 - overlap / 100) / min(intervals)
+    return math.floor(min(speed, limit) * 100 + _EPS) / 100
+
+
 def compute_capture_interval(
     footprint_length_m: float,
     front_overlap: float,
@@ -65,6 +73,7 @@ def compute_capture_interval(
     min_interval_s: float = DEFAULT_MIN_INTERVAL_S,
     max_interval_s: float = DEFAULT_MAX_INTERVAL_S,
     warning_ratio: float = WARNING_RATIO,
+    allowed_intervals_s: Optional[Sequence[int]] = None,
 ) -> CaptureIntervalResult:
     """Compute the recommended photo capture interval.
 
@@ -119,6 +128,8 @@ def compute_capture_interval(
     recommended_interval_s: Optional[int] = None
     for k in range(top, bottom - 1, -1):
         candidate = k * interval_step_s
+        if allowed_intervals_s and candidate not in allowed_intervals_s:
+            continue
         if candidate * flight_speed_mps <= required_photo_spacing_m * (1.0 + _EPS):
             recommended_interval_s = int(round(candidate))
             break

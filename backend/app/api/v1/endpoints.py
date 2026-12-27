@@ -18,10 +18,10 @@ from app.core.auth import (
     hash_password,
     verify_password,
 )
-from app.core.database import Base, engine, get_db
+from app.core.database import Base, SessionLocal, engine, get_db
 from app.core.migrations import ensure_migrations
 from app.core.mission_types import normalize_mission_type
-from app.core.seed_data import CAMERAS, DRONES
+from app.core.seed_data import CAMERAS, DRONES, LITO_CAMERA, LITO_DRONE
 from app.models.schemas import Camera, Drone, Mission, Project, User
 from app.modules.corridor import compute_corridor
 from app.modules.corridor.parsers import load_centerline
@@ -69,13 +69,19 @@ router = APIRouter(prefix="/api/v1")
 def init_db():
     Base.metadata.create_all(bind=engine)
     ensure_migrations(engine)
-    db = next(get_db())
-    if db.query(Camera).count() == 0:
-        db.add_all(CAMERAS)
-        db.flush()
-        db.add_all(DRONES)
-        db.commit()
-    db.close()
+    with SessionLocal.begin() as db:
+        if db.query(Camera).first() is None:
+            db.add_all(CAMERAS)
+            db.flush()
+            db.add_all(DRONES)
+        else:
+            # Existing catalogs may contain local edits. Never overwrite them.
+            if engine.dialect.name == "postgresql":
+                from sqlalchemy.dialects.postgresql import insert
+            else:
+                from sqlalchemy.dialects.sqlite import insert
+            for table, values in ((Camera, LITO_CAMERA), (Drone, LITO_DRONE)):
+                db.execute(insert(table).values(**values).on_conflict_do_nothing(index_elements=["id"]))
 
 
 # ── Auth ────────────────────────────────────────────────────────────────────
