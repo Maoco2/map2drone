@@ -294,9 +294,14 @@ describe('DJI Lito X1 · disparo temporizado', () => {
   it('limita la velocidad para garantizar el traslape a 2 s', () => {
     const live = computeLiveCapture({ altitude: 80, camera, frontOverlap: 85 });
     expect(live.gsd).toBeCloseTo(2.8429, 4);
-    expect(live.speedMps).toBe(6.44);
+    expect(live.speedMps).toBe(6);
     expect(live.result.recommended_interval_s).toBe(2);
     expect(live.result.effective_front_overlap).toBeGreaterThanOrEqual(85);
+  });
+  it('redondea 8,88 hacia abajo y vuelve a calcular el espaciado', () => {
+    const live = computeLiveCapture({ altitude: 100, camera, frontOverlap: 75 });
+    expect(live.speedMps).toBe(8);
+    expect(live.result.actual_photo_spacing_m).toBe(24);
   });
   it('evita recomendar 4 segundos', () => {
     const live = computeLiveCapture({ altitude: 80, camera, frontOverlap: 65 });

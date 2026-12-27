@@ -58,11 +58,11 @@ class CaptureIntervalResult:
 
 
 def limit_capture_speed(speed, footprint_length, overlap, intervals):
-    """Keep the minimum timed shot feasible even after exporting speed at 0.01 m/s."""
+    """Cap speed for the shortest timed interval before applying device precision."""
     if not intervals:
         return speed
     limit = footprint_length * (1 - overlap / 100) / min(intervals)
-    return math.floor(min(speed, limit) * 100 + _EPS) / 100
+    return min(speed, limit)
 
 
 def compute_capture_interval(

@@ -29,6 +29,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 export default function ResultsView() {
   const gridResult = useMissionStore((s) => s.gridResult);
   const resultStale = useMissionStore((s) => s.resultStale);
+  const droneId = useMissionStore((s) => s.droneId);
   const captureMode = useMissionStore((s) => s.captureMode);
 
   if (!gridResult) return null;
@@ -77,7 +78,15 @@ export default function ResultsView() {
           })}
         />
         <Metric label="Baterías" value={String(r.battery_count ?? '—')} />
-        <Metric label="Velocidad recomendada" value={fmt(resultStale ? null : r.recommended_speed_ms, 2, ' m/s')} />
+        <Metric
+          label="Velocidad recomendada"
+          value={fmt(resultStale ? null : r.recommended_speed_ms, Number.isInteger(r.recommended_speed_ms) ? 0 : 2, ' m/s')}
+        />
+        {!resultStale && droneId === 'dji-lito-x1' && !Number.isInteger(r.recommended_speed_ms) && (
+          <p className="text-xs" style={{ color: '#ffb74d' }}>
+            Plan anterior con velocidad decimal. Vuelve a generar para recalcular la misión con velocidad entera.
+          </p>
+        )}
         {!resultStale && r.speed_limiting_factor && (
           <Metric label="Factor limitante" value={r.speed_limiting_factor} />
         )}

@@ -175,8 +175,9 @@ export function computeLiveCapture(opts: {
   let speedMps = calcRecommendedSpeedMps(gsd, opts.camera, opts.drone?.max_speed_ms);
   if (intervals?.length && opts.captureMode !== 'NONE') {
     const limit = footprintLength * (1 - opts.frontOverlap / 100) / Math.min(...intervals);
-    speedMps = Math.floor(Math.min(speedMps, limit) * 100 + EPS) / 100;
+    speedMps = Math.min(speedMps, limit);
   }
+  if (intervals?.length) speedMps = Math.floor(speedMps);
   const result: CaptureIntervalResult = {
     ...computeCaptureInterval(footprintLength, opts.frontOverlap, speedMps, intervals),
     planned_agl_m: plannedAglM,

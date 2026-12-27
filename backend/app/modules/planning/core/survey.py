@@ -23,6 +23,13 @@ class SurveyPlan:
     limiting_factor: str | None
 
 
+def _whole_speed(value: float) -> int:
+    speed = math.floor(value)
+    if speed < 1:
+        raise ValueError("No hay velocidad entera viable para DJI Fly. Revisa altura, traslape y giros.")
+    return speed
+
+
 def plan_survey(
     *,
     req,
@@ -62,8 +69,18 @@ def plan_survey(
         if footprint * (1 - req.overlap_frontal / 100) / min(intervals) < speed:
             factor = "Traslape frontal e intervalo mínimo"
         speed = limit_capture_speed(speed, footprint, req.overlap_frontal, intervals)
-        if speed < 0.1:
-            raise ValueError("Aumenta la altura o reduce el traslape para mantener al menos 0,1 m/s.")
+
+    if intervals:
+        speed = _whole_speed(speed)
+        if cfg and cfg.get("mode") != "NONE":
+            cfg = dict(cfg)
+            for key in ("speed_ms", "turn_speed_ms"):
+                if cfg.get(key):
+                    cfg[key] = _whole_speed(float(cfg[key]))
+            dynamics_cfg = cfg.get("drone_dynamics") or {}
+            preferred = dynamics_cfg.get("preferred_turn_speed_ms")
+            if preferred:
+                cfg["drone_dynamics"] = dict(dynamics_cfg, preferred_turn_speed_ms=_whole_speed(float(preferred)))
 
     turns = turns_at(speed) if cfg else None
     if auto and turns and turns.turns:
@@ -85,9 +102,7 @@ def plan_survey(
             cap = min(speed, requested, limit)
             if cap < speed:
                 factor = "Espacio de giro" if limit <= requested else "Velocidad de giro configurada"
-                speed = math.floor(cap * 100 + 1e-9) / 100
-                if speed < 0.1:
-                    raise ValueError("No hay velocidad viable para estos giros.")
+                speed = _whole_speed(cap)
                 turns = turns_at(speed)
         if turns.status != "VALID":
             raise ValueError("No hay solución para los giros automáticos con esta geometría.")
