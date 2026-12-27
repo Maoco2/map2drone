@@ -209,6 +209,7 @@ class GridRequest(BaseModel):
 
 
 class GridResponse(BaseModel):
+    speed_limiting_factor: Optional[str] = None
     waypoints: list[WaypointSchema]
     total_distance: float
     estimated_time_sec: float
@@ -287,6 +288,7 @@ class CorridorGeometry(BaseModel):
 
 
 class CorridorResponse(BaseModel):
+    speed_limiting_factor: Optional[str] = None
     waypoints: list[WaypointSchema]
     total_distance: float
     estimated_time_sec: float

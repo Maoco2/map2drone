@@ -191,6 +191,7 @@ export interface TurnRadiusRecomputeRequest {
 }
 
 export interface GridResult {
+  speed_limiting_factor?: string | null;
   waypoints: Waypoint[];
   total_distance: number;
   estimated_time_sec: number;

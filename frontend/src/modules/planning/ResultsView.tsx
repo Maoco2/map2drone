@@ -77,7 +77,10 @@ export default function ResultsView() {
           })}
         />
         <Metric label="Baterías" value={String(r.battery_count ?? '—')} />
-        <Metric label="Velocidad recomendada" value={fmt(r.recommended_speed_ms, 1, ' m/s')} />
+        <Metric label="Velocidad recomendada" value={fmt(resultStale ? null : r.recommended_speed_ms, 2, ' m/s')} />
+        {!resultStale && r.speed_limiting_factor && (
+          <Metric label="Factor limitante" value={r.speed_limiting_factor} />
+        )}
       </section>
 
       <section className="space-y-1">
@@ -112,6 +115,11 @@ export default function ResultsView() {
         {(captureRows ?? [{ label: 'Valores', value: resultStale ? 'desactualizados' : '—' }]).map((row) => (
           <Metric key={row.label} label={row.label} value={row.value} />
         ))}
+        {!resultStale && r.speed_limiting_factor && captureMode === 'TIME' && r.waypoint_mode !== 'photo' && (
+          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+            Estimación por línea con una toma al inicio, sin contar giros. El KMZ de Android solo incluye la ruta.
+          </p>
+        )}
         <Metric label="Fotos estimadas" value={resultStale ? '—' : String(r.photo_count ?? '—')} />
       </section>
 

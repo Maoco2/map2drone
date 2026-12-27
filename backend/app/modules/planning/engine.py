@@ -11,9 +11,7 @@ from typing import Optional, Sequence
 
 from app.core.photogrammetry.capture_interval import (
     build_capture_interval_block,
-    compute_capture_interval,
     compute_minimum_plausible_agl,
-    limit_capture_speed,
 )
 from app.models.schemas import Drone
 from app.modules.planning.core.camera import get_camera_required
@@ -22,8 +20,8 @@ from app.modules.planning.core.photo_points import annotate_photo_points, photo_
 from app.modules.planning.core.photogrammetry import calc_footprint, calc_gsd
 from app.modules.planning.core.spacing import calculate_line_spacing, calculate_photo_spacing
 from app.modules.planning.core.speed import calculate_recommended_speed
+from app.modules.planning.core.survey import plan_survey
 from app.modules.planning.elevation import ElevationProvider, create_provider
-from app.modules.planning.turn_radius.integration import compute_turn_radius_plan
 from app.schemas.schemas import GridRequest, GridResponse, GSDRequest, GSDResponse, WaypointSchema
 
 # ---------------------------------------------------------------------------
@@ -615,32 +613,18 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     gsd_ci = calc_gsd(ci_agl, camera.focal_length_mm, camera.pixel_size_um)
     _, fh_ci = calc_footprint(gsd_ci, camera.image_width_px, camera.image_height_px)
 
-    intervals = getattr(camera, "timed_intervals_s", None)
-    if intervals and req.capture_mode != "NONE":
-        recommended_speed_ms = limit_capture_speed(recommended_speed_ms, fh_ci, req.overlap_frontal, intervals)
-        if recommended_speed_ms < 0.1:
-            raise ValueError("Aumenta la altura o reduce el traslape para mantener al menos 0,1 m/s.")
-    ci = compute_capture_interval(
-        allowed_intervals_s=intervals,
-        min_interval_s=min(intervals) if intervals else 1.0,
-        footprint_length_m=fh_ci,
-        front_overlap=req.overlap_frontal,
-        flight_speed_mps=recommended_speed_ms,
+    survey = plan_survey(
+        req=req, camera=camera, speed=recommended_speed_ms, footprint=fh_ci,
+        line_spacing=line_spacing_m, waypoints=waypoints, mission_type="AREA_GRID",
+        lengths=(s["seg_len"] for s in all_segments), photo_spacing=photo_spacing_m,
+        photo_count=photo_count, waypoint_mode=wp_mode,
     )
-
-    # 6. Compute metrics (Planning Core: UTM distance, real turn times when a
-    #    turn-radius plan is configured, otherwise the documented per-line
-    #    overhead fallback, unified battery requirements)
-    turn_plan = None
-    turn_radius_warnings: list[str] = []
-    if getattr(req, "turn_radius", None):
-        turn_plan, turn_radius_warnings = compute_turn_radius_plan(
-            waypoints,
-            req.turn_radius,
-            mission_type="AREA_GRID",
-            line_spacing=line_spacing_m,
-            recommended_speed=recommended_speed_ms,
-        )
+    recommended_speed_ms = survey.speed
+    ci = survey.capture
+    turn_plan = survey.turns
+    turn_radius_warnings = turn_plan.warnings if turn_plan else []
+    photo_count = survey.photo_count
+    photo_spacing_m = survey.photo_spacing
 
     wps_geo_heading = [(w.longitude, w.latitude, w.heading) for w in waypoints]
     metrics = calculate_mission_metrics(
@@ -669,6 +653,7 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
         line_spacing=round(line_spacing_m, 2),
         photo_spacing=round(photo_spacing_m, 2),
         recommended_speed_ms=round(recommended_speed_ms, 2),
+        speed_limiting_factor=survey.limiting_factor,
         sweep_deg=round(sweep_deg, 1),
         num_lines=total_lines,
         waypoint_mode=wp_mode,

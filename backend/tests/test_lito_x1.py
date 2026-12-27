@@ -1,4 +1,7 @@
+from types import SimpleNamespace
+
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
@@ -26,9 +29,15 @@ def test_lito_existing_catalog_and_plans(monkeypatch):
         args = dict(drone_id=drone.id, altitude=80, overlap_frontal=85, overlap_lateral=70, capture_mode="TIME")
         ring = [[-6, 37], [-5.996, 37], [-5.996, 37.003], [-6, 37.003], [-6, 37]]
         grid = api.calculate_grid(GridRequest(**args, polygon=dict(type="Polygon", coordinates=[ring])), db)
-        corridor = api.calculate_corridor(CorridorRequest(
-            **args, centerline=dict(type="LineString", coordinates=ring[:2]), width_left=80, width_right=80,
-        ), db)
+        corridor = api.calculate_corridor(
+            CorridorRequest(
+                **args,
+                centerline=dict(type="LineString", coordinates=ring[:2]),
+                width_left=80,
+                width_right=80,
+            ),
+            db,
+        )
         for plan in (grid, corridor):
             assert plan.gsd == pytest.approx(2.8429, abs=0.0001)
             assert plan.line_spacing == pytest.approx(34.39, abs=0.01)
@@ -37,3 +46,56 @@ def test_lito_existing_catalog_and_plans(monkeypatch):
             assert plan.capture_interval.effective_front_overlap >= 85
             assert plan.umm["camera_profile"]["name"] == camera.name
             assert all(w["speed_mps"] == 6.44 for w in plan.umm["waypoints"])
+
+
+@pytest.mark.parametrize("corridor", [False, True])
+def test_lito_joint_speed_and_capture(corridor, monkeypatch):
+    from app.core.seed_data import LITO_CAMERA, LITO_DRONE
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with sessionmaker(engine)() as db:
+        db.add(Camera(**LITO_CAMERA))
+        db.flush()
+        db.add(Drone(**LITO_DRONE))
+        db.flush()
+        provider = SimpleNamespace(get_elevations=lambda pts: [500.0] * len(pts))
+        module = "corridor" if corridor else "planning"
+        monkeypatch.setattr(f"app.modules.{module}.engine.create_provider", lambda: provider)
+        options = dict(
+            drone_id="dji-lito-x1",
+            altitude_mode="ground",
+            altitude=100,
+            overlap_frontal=75,
+            overlap_lateral=75,
+            capture_mode="TIME",
+            turn_radius=dict(mode="AUTO", safety_factor=1.25, max_lateral_acceleration_ms2=4.5, turn_clearance_m=4),
+        )
+        ring = [[-6, 37], [-5.996, 37], [-5.996, 37.003], [-6, 37.003], [-6, 37]]
+        if corridor:
+            req = CorridorRequest(
+                **options, centerline=dict(type="LineString", coordinates=ring[:2]), width_left=80, width_right=80
+            )
+            calculate = api.calculate_corridor
+        else:
+            req = GridRequest(**options, polygon=dict(type="Polygon", coordinates=[ring]))
+            calculate = api.calculate_grid
+        plan = calculate(req, db)
+        assert plan.recommended_speed_ms == 7.07
+        assert plan.turn_radius_result["status"] == "VALID"
+        for turn in plan.turn_radius_result["turns"]:
+            assert turn["safe_radius_m"] <= turn["available_radius_m"]
+            assert turn["turn_speed_ms"] == 7.07
+        assert plan.capture_interval.recommended_interval_s == 3
+        assert plan.capture_interval.effective_front_overlap >= 75
+        assert plan.photo_spacing == 21.21
+        assert plan.umm["capture_plan"]["commercial_interval_s"] == 3
+        assert plan.umm["metrics"]["photo_count"] == plan.photo_count
+        assert all(w["speed_mps"] == 7.07 for w in plan.umm["waypoints"])
+        faster = calculate(req.model_copy(update={"turn_radius": None}), db)
+        assert faster.recommended_speed_ms == 8.43
+        assert faster.capture_interval.recommended_interval_s == 3
+        assert faster.photo_count < plan.photo_count
+        assert faster.estimated_time_sec < plan.estimated_time_sec
+        with pytest.raises(HTTPException, match="radio mínimo"):
+            calculate(req.model_copy(update={"turn_radius": dict(mode="AUTO", turn_clearance_m=20)}), db)
