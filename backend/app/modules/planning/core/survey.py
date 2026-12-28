@@ -53,11 +53,12 @@ def plan_survey(
     mode = getattr(req, "capture_mode", None) or "TIME"
     cfg = getattr(req, "turn_radius", None) or {}
     auto = bool(intervals and cfg and cfg.get("mode", "AUTO") == "AUTO")
+    continuous = mission_type == "AREA_GRID" and cfg.get("fly_continuous") is True
     factor = "Cámara y aeronave" if intervals else None
 
     def turns_at(v):
         # The line separation is the actual generated one, never a stale UI estimate.
-        options = dict(cfg, speed_ms=v, line_spacing_m=line_spacing) if auto else cfg
+        options = dict(cfg, speed_ms=v, line_spacing_m=line_spacing) if auto or continuous else cfg
         return compute_turn_radius_plan(
             waypoints, options, mission_type=mission_type, line_spacing=line_spacing, recommended_speed=v
         )[0]
@@ -83,16 +84,23 @@ def plan_survey(
                 cfg["drone_dynamics"] = dict(dynamics_cfg, preferred_turn_speed_ms=_whole_speed(float(preferred)))
 
     turns = turns_at(speed) if cfg else None
-    if auto and turns and turns.turns:
+    if (auto or continuous) and turns and turns.turns:
         dynamics = DroneFlightDynamics(**(cfg.get("drone_dynamics") or {}))
         minimum = cfg.get("min_turn_radius_m")
         minimum = dynamics.min_turn_radius_m if minimum is None else float(minimum)
         available = min(t.available_radius_m for t in turns.turns)
+        if continuous:
+            available = min(available, float(cfg.get("max_turn_radius_m") or dynamics.max_turn_radius_m))
+            if cfg.get("mode") == "MANUAL":
+                manual = float(cfg.get("manual_radius_m") or 0)
+                if manual > available or manual < minimum:
+                    raise ValueError("El radio manual no cabe entre pasadas con el margen solicitado.")
+                available = manual
         if available <= 0 or available < minimum:
             raise ValueError("No cabe el radio mínimo de giro. Revisa la separación entre líneas y el margen.")
         # Invert R_safe = v² * safety_factor / a_lat using the planner's own inputs.
         limit = min(
-            math.sqrt(t.available_radius_m * t.metadata["a_lat_ms2"] / t.metadata["safety_factor"]) for t in turns.turns
+            math.sqrt(available * t.metadata["a_lat_ms2"] / t.metadata["safety_factor"]) for t in turns.turns
         )
         fixed = cfg.get("turn_speed_ms") or dynamics.preferred_turn_speed_ms
         if fixed and float(fixed) > limit:

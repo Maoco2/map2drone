@@ -124,6 +124,7 @@ export type TurnRadiusMode = 'AUTO' | 'MANUAL' | 'NONE';
 export type TurnStatus = 'VALID' | 'CONSTRAINED' | 'INVALID' | 'NONE';
 
 export interface TurnRadiusConfig {
+  fly_continuous?: boolean;
   mode: TurnRadiusMode;
   mission_type?: 'AREA_GRID' | 'LINEAR_CORRIDOR';
   speed_ms?: number;
@@ -162,6 +163,7 @@ export interface TurnGeometryResult {
 }
 
 export interface TurnRadiusPlanResult {
+  fly_route?: { profile: string; home_latitude?: number | null; home_longitude?: number | null };
   mission_type: string;
   mode: string;
   status: TurnStatus;

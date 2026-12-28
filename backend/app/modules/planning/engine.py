@@ -14,6 +14,7 @@ from app.core.photogrammetry.capture_interval import (
     compute_minimum_plausible_agl,
 )
 from app.models.schemas import Drone
+from app.modules.planning.continuous import continuous_grid
 from app.modules.planning.core.camera import get_camera_required
 from app.modules.planning.core.metrics import calculate_mission_metrics
 from app.modules.planning.core.photo_points import annotate_photo_points, photo_points_to_dicts
@@ -237,6 +238,7 @@ def _compute_line_segments(
     photo_spacing_m: float,
     center_lat: float,
     center_lon: float,
+    strict_spacing: bool = False,
 ) -> tuple[list[dict], int]:
     """Compute scan line segments (entry/exit) for a given sweep angle.
 
@@ -249,11 +251,18 @@ def _compute_line_segments(
     min_y, max_y = min(ys), max(ys)
     range_y = max_y - min_y
     num_lines = max(2, int(range_y / line_spacing_m))
+    if strict_spacing:
+        num_lines = max(2, math.ceil(range_y / line_spacing_m))
+        spacing = range_y / 2 if range_y <= line_spacing_m else line_spacing_m
     segments: list[dict] = []
 
     for i in range(num_lines):
         y = min_y + (i + 0.5) / num_lines * range_y
+        if strict_spacing:
+            y = (min_y + max_y) / 2 + (i - (num_lines - 1) / 2) * spacing
         segs = _horizontal_segments_inside(poly_rot, y)
+        if strict_spacing and len(segs) != 1:
+            raise ValueError("Divide el área en franjas simples para los giros continuos.")
         if not segs:
             continue
         seg = segs[0]
@@ -477,6 +486,9 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     line_spacing_m = calculate_line_spacing(fw, req.overlap_lateral)
     photo_spacing_m = calculate_photo_spacing(fh, req.overlap_frontal)
 
+    if (req.turn_radius or {}).get("fly_continuous") is True and req.altitude_mode == "ground":
+        margin = max(1.0, min(5.0, (req.dem_resolution_m or 30.0) * 0.17))
+        line_spacing_m *= (req.altitude - margin) / req.altitude
     # 2. Convert to local metres
     lats = [p[1] for p in poly_geo]
     lons = [p[0] for p in poly_geo]
@@ -495,6 +507,11 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     angle_a = sweep_deg
     angle_b = sweep_deg + 90 if req.grid_type == "cross" else None
 
+    continuous = (req.turn_radius or {}).get("fly_continuous") is True
+    if continuous and (req.drone_id != "dji-lito-x1" or req.camera_id != "cam-lito-x1-12mp"
+                       or angle_b is not None or req.turn_radius.get("mode") not in ("AUTO", "MANUAL")
+                       or req.altitude_mode not in ("takeoff", "ground") or req.capture_mode != "TIME"):
+        raise ValueError("Usa Lito X1, rejilla simple, captura por tiempo y giros AUTO o MANUAL.")
     segments_a, lines_a = _compute_line_segments(
         poly_m,
         angle_a,
@@ -502,7 +519,14 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
         photo_spacing_m,
         center_lat,
         center_lon,
+        strict_spacing=continuous,
     )
+    if continuous:
+        if len(req.polygon.get("coordinates", [])) != 1:
+            raise ValueError("Usa un polígono simple sin huecos para los giros exteriores.")
+        if len(segments_a) != lines_a or lines_a < 2:
+            raise ValueError("Pasadas insuficientes o incompletas.")
+        line_spacing_m = segments_a[1]["y_rot"] - segments_a[0]["y_rot"]
     all_segments = list(segments_a)
     total_lines = lines_a
 
@@ -544,7 +568,7 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
             )
             waypoints.extend(waypoints_b)
         photo_count = len(waypoints)
-    elif wp_mode == "vertex":
+    elif wp_mode == "vertex" or continuous:
         waypoints = _vertex_waypoints_from_segments(segments_a, req.altitude)
         if angle_b is not None:
             waypoints_b = _vertex_waypoints_from_segments(segments_b, req.altitude)
@@ -604,7 +628,9 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     # requested front overlap is kept even where the drone gets closer to the
     # ground than the planned altitude.
     ci_agl = req.altitude
-    if wp_mode == "terrain":
+    if wp_mode == "terrain" and continuous:
+        ci_agl = req.altitude - dem_elevation_threshold
+    elif wp_mode == "terrain":
         ci_agl = compute_minimum_plausible_agl(
             requested_agl_m=req.altitude,
             ground_elevations=terrain_elevations if terrain_elevations else [],
@@ -626,12 +652,30 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     photo_count = survey.photo_count
     photo_spacing_m = survey.photo_spacing
 
+    profile = None
+    if continuous:
+        def to_geo(x, y):
+            return _meters_to_lnglat(_rotate_points([[x, y]], angle_a), center_lat, center_lon)[0]
+
+        waypoints, profile = continuous_grid(
+            req, segments_a, turn_plan, survey.speed, to_geo, elevation_provider, dem_sample_interval,
+            _rotate_points(poly_m, -angle_a),
+        )
+        extent = max(t.metadata["outside_m"] for t in turn_plan.turns)
+        warnings.append(
+            f"Giros exteriores hasta {extent:.1f} m más allá del extremo más largo de cada par. "
+            "Revisa todo el recorrido."
+        )
+    tr = turn_plan.model_dump(mode="json") if turn_plan else None
+    if continuous:
+        tr["fly_route"] = profile
     wps_geo_heading = [(w.longitude, w.latitude, w.heading) for w in waypoints]
     metrics = calculate_mission_metrics(
         wps_geo_heading,
         speed_mps=recommended_speed_ms,
         num_lines=total_lines,
-        turn_plan=turn_plan,
+        turn_plan=None if continuous else turn_plan,
+        **({"turn_overhead_s_per_line": 0} if continuous else {}),
         drone_flight_time_min=drone.flight_time_min if drone else None,
     )
     total_distance = metrics.total_distance_m
@@ -665,7 +709,7 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
             assumed_agl_m=ci_agl,
             assumed_footprint_length_m=fh_ci,
         ),
-        turn_radius_result=turn_plan.model_dump(mode="json") if turn_plan is not None else None,
+        turn_radius_result=tr,
         turn_radius_warnings=turn_radius_warnings,
         flight_lines_geojson=_flight_lines_to_geojson(all_segments),
         photo_points=photo_points,

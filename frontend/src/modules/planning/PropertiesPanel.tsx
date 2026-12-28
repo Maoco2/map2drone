@@ -109,6 +109,22 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
   const selectedProject = useProjectStore((s) => s.projects.find((p) => p.id === s.selectedProjectId));
   const fetchMissions = useMissionListStore((s) => s.fetchMissions);
   const saveMission = useSaveMission();
+  const [flyTurns, setFlyTurns] = useState(false);
+  const [homeLat, setHomeLat] = useState('');
+  const [homeLon, setHomeLon] = useState('');
+  const activeMissionId = useMissionListStore(s => s.selectedMissionId);
+  const loadedFly = gridResult?.turn_radius_result?.fly_route;
+  useEffect(() => {
+    setFlyTurns(loadedFly?.profile === 'lito-tangent-v1');
+    setHomeLat(String(loadedFly?.home_latitude ?? ''));
+    setHomeLon(String(loadedFly?.home_longitude ?? ''));
+  }, [activeMissionId, selectedProjectId]);
+  useEffect(() => {
+    if (!loadedFly) return;
+    setFlyTurns(loadedFly.profile === 'lito-tangent-v1');
+    setHomeLat(String(loadedFly.home_latitude ?? ''));
+    setHomeLon(String(loadedFly.home_longitude ?? ''));
+  }, [loadedFly]);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<'plan' | 'results'>('plan');
@@ -247,7 +263,25 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
         rotationDeg: gridRotationDeg,
         turnRadius: turnRadiusConfig ?? undefined,
       });
-      const result = await api.planning.grid(body);
+      const continuous = flyTurns && droneId === 'dji-lito-x1';
+      if (continuous && (!body.turn_radius || body.turn_radius.mode === 'NONE' || gridType !== 'simple' || captureMode !== 'TIME')) {
+        throw new Error('Selecciona rejilla simple, captura por tiempo y giros AUTO o MANUAL.');
+      }
+      const ground = continuous && altitudeMode === 'ground';
+      const lat = Number(homeLat.trim().replace(',', '.'));
+      const lon = Number(homeLon.trim().replace(',', '.'));
+      if (ground && (!homeLat.trim() || !homeLon.trim() || !Number.isFinite(lat) || !Number.isFinite(lon)
+          || Math.abs(lat) > 90 || Math.abs(lon) > 180)) {
+        throw new Error('Indica latitud y longitud del despegue real en grados decimales.');
+      }
+      const result = await api.planning.grid(continuous ? {
+        ...body,
+        turn_radius: { ...body.turn_radius!, fly_continuous: true },
+        ...(ground ? { home_latitude: lat, home_longitude: lon } : {}),
+      } : body);
+      if (continuous && result.turn_radius_result?.fly_route?.profile !== 'lito-tangent-v1') {
+        throw new Error('El servidor todavía no admite giros continuos. Actualiza el motor.');
+      }
       setGridResult(result);
       fetchMissions();
       setTab('results');
@@ -256,7 +290,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
     } finally {
       setGenerating(false);
     }
-  }, [droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
+  }, [flyTurns, homeLat, homeLon, droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
 
   const handleOpenExport = useCallback(() => {
     useSidebarStore.getState().setActiveTab('export');
@@ -661,6 +695,27 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
             <section className="space-y-2">
               {sectionTitle('Giros')}
               <TurnRadiusPanel />
+              {droneId === 'dji-lito-x1' && missionVariant === 'grid' && (
+                <div className="space-y-2 text-xs p-2 border rounded">
+                  <label className="flex gap-2 items-center">
+                    <input type="checkbox" checked={flyTurns} disabled={generating}
+                      onChange={e => { setFlyTurns(e.target.checked); setGridResult(null); }} />
+                    Giros continuos DJI Fly (experimental)
+                  </label>
+                  {flyTurns && <p>Rejilla simple · Tiempo · AUTO o MANUAL. Los giros salen del área de captura. Revisa el espacio exterior antes de transferir.</p>}
+                  {flyTurns && altitudeMode === 'ground' && <>
+                    <p>Despegue real (WGS84). El relieve se estima con un DEM que puede omitir obstáculos.</p>
+                    <label>Latitud
+                      <input className="w-full text-black bg-white p-1" value={homeLat} disabled={generating}
+                        onChange={e => { setHomeLat(e.target.value); setGridResult(null); }} />
+                    </label>
+                    <label>Longitud
+                      <input className="w-full text-black bg-white p-1" value={homeLon} disabled={generating}
+                        onChange={e => { setHomeLon(e.target.value); setGridResult(null); }} />
+                    </label>
+                  </>}
+                </div>
+              )}
             </section>
 
             <AdSlot slotId="properties-rectangle" format="rectangle" className="py-2" />

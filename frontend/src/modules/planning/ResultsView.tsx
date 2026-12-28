@@ -152,6 +152,8 @@ export default function ResultsView() {
         </section>
       )}
 
+      {warnings.filter(w => w.startsWith('Giros exteriores')).map(w =>
+        <p key={w} className="text-xs text-amber-500">{w}</p>)}
       {warnings.length > 0 && (
         <section className="space-y-1">
           <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Avisos</h4>

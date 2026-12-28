@@ -101,3 +101,52 @@ def test_lito_joint_speed_and_capture(corridor, monkeypatch):
             calculate(req.model_copy(update={"altitude": 20, "overlap_frontal": 95}), db)
         with pytest.raises(HTTPException, match="radio mínimo"):
             calculate(req.model_copy(update={"turn_radius": dict(mode="AUTO", turn_clearance_m=20)}), db)
+
+@pytest.mark.parametrize("ground", [False, True])
+def test_continuous_grid(ground, monkeypatch):
+    from app.core.seed_data import LITO_CAMERA, LITO_DRONE
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with sessionmaker(engine)() as db:
+        db.add(Camera(**LITO_CAMERA))
+        db.flush()
+        db.add(Drone(**LITO_DRONE))
+        db.flush()
+        provider = SimpleNamespace(get_elevations=lambda pts: [500 + 1000 * (lat - 37) for lat, lon in pts])
+        monkeypatch.setattr("app.modules.planning.engine.create_provider", lambda: provider)
+        ring = [[-6, 37], [-5.9988, 37], [-5.9988, 37.00058], [-6, 37.00058], [-6, 37]]
+        req = GridRequest(
+            polygon=dict(type="Polygon", coordinates=[ring]), drone_id="dji-lito-x1", rotation_deg=0,
+            altitude=80, overlap_frontal=75, overlap_lateral=75, capture_mode="TIME",
+            altitude_mode="ground" if ground else "takeoff", home_latitude=36.999, home_longitude=-6,
+            turn_radius=dict(mode="AUTO", safety_factor=1.25, max_lateral_acceleration_ms2=4.5,
+                             turn_clearance_m=4, fly_continuous=True),
+        )
+        result = api.calculate_grid(req, db)
+        tr = result.umm["parameters"]["turn_radius_result"]
+        assert tr["fly_route"]["height_reference"] == "takeoff"
+        assert 6 < len(result.waypoints) <= 200
+        assert result.estimated_time_sec == pytest.approx(result.total_distance / result.recommended_speed_ms, abs=0.1)
+        for wp in result.umm["waypoints"]:
+            assert not wp.get("curve_size_m")
+            assert wp["altitude_m"] == pytest.approx(80 + wp["terrain_elevation_m"] - 499 if ground else 80)
+        from shapely.geometry import LineString, Polygon
+
+        interior = Polygon(ring).buffer(-1e-9)
+        for t in tr["turns"]:
+            arc = LineString(t["geometry"]["features"][0]["geometry"]["coordinates"])
+            assert not arc.intersects(interior)
+            assert t["metadata"]["outside_m"] >= t["radius_m"] + 3.99
+            assert t["radius_m"] >= t["safe_radius_m"]
+            assert t["metadata"]["end_index"] > t["metadata"]["start_index"] + 3
+        manual = req.model_copy(update={"turn_radius": dict(req.turn_radius, mode="MANUAL", manual_radius_m=6)})
+        explicit = api.calculate_grid(manual, db)
+        assert explicit.turn_radius_result["radius_m"] == 6
+        assert explicit.recommended_speed_ms == 4
+        if ground:
+            with pytest.raises(HTTPException, match="despegue"):
+                api.calculate_grid(req.model_copy(update={"home_latitude": None}), db)
+            provider.get_elevations = lambda pts: [0] * len(pts)
+            with pytest.raises(HTTPException, match="DEM"):
+                api.calculate_grid(req, db)

@@ -248,7 +248,9 @@ export default function FlightLinesLayer() {
   // stay in sync (row click highlights the marker and vice versa).
   const selectedWpIndex = useMissionStore((s) => s.selectedWaypointIndex);
   const setSelectedWpIndex = useMissionStore((s) => s.setSelectedWaypointIndex);
-  const turnRadiusResult = useTurnRadiusStore((s) => s.result);
+  const preview = useTurnRadiusStore((s) => s.result);
+  const planned = useMissionStore((s) => s.gridResult?.turn_radius_result);
+  const turnRadiusResult = planned?.fly_route ? planned : preview;
 
   const data = useMemo(() => {
     if (!geoJSON) return { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection;

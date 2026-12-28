@@ -124,7 +124,16 @@ def build_segments(
         )
         seg_index += 1
 
-    if not turn_idx:
+    if (turn_radius_result or {}).get("fly_route"):
+        start = 0
+        for turn in turns:
+            lo, hi = turn["metadata"]["start_index"], turn["metadata"]["end_index"]
+            add_straight(start, lo)
+            add_turn(lo, turn)
+            segments[-1].end_waypoint = hi
+            start = hi
+        add_straight(start, n - 1)
+    elif not turn_idx:
         add_straight(0, n - 1)
     else:
         start = 0
@@ -147,8 +156,8 @@ def _annotate_waypoints(wps: list[UniversalWaypoint], segments: list[FlightSegme
     """Fill ``line_index`` / ``segment_index`` / ``photo_index`` on waypoints."""
     for seg in segments:
         if seg.is_turn_segment:
-            if seg.start_waypoint < len(wps):
-                wps[seg.start_waypoint].segment_index = seg.segment_index
+            for idx in range(seg.start_waypoint, min(len(wps), seg.end_waypoint + 1)):
+                wps[idx].segment_index = seg.segment_index
             continue
         for idx in range(seg.start_waypoint, seg.end_waypoint + 1):
             if idx < len(wps):

@@ -154,7 +154,7 @@ def _waypoint_from_engine(wp: WaypointSchema, index: int, speed_ms: float) -> Un
 
 
 def _apply_curve_sizes(wps: list[UniversalWaypoint], turn_radius_result: Optional[dict]) -> None:
-    if not turn_radius_result:
+    if not turn_radius_result or turn_radius_result.get("fly_route"):
         return
     pcs = turn_radius_result.get("per_waypoint_curve_size") or {}
     radius = turn_radius_result.get("radius_m") or 0.0
