@@ -40,6 +40,8 @@ export default function ResultsView() {
   const warnings = r.warnings ?? [];
   const trWarnings = r.turn_radius_warnings ?? [];
   const trResult = !resultStale && r.turn_radius_result ? r.turn_radius_result : null;
+  const fly = trResult?.fly_route;
+  const wpCount = r.waypoints?.length ?? 0;
 
   // Fase 17E §8 — unified engine notices (Spanish first, technical secondary).
   const toNotices = (raw: string[]): EngineNotice[] =>
@@ -68,6 +70,17 @@ export default function ResultsView() {
       <section className="space-y-1">
         <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Resumen del vuelo</h4>
         <Metric label="Waypoints" value={String(r.waypoints?.length ?? 0)} />
+        {fly && <>
+          {fly.max_interpolation_error_m != null && <>
+            <Metric label="Muestras del terreno" value={String(fly.sampled_points)} />
+            <Metric label="Error máx. de interpolación DEM" value={fmt(fly.max_interpolation_error_m, 2, ' m')} />
+          </>}
+          {fly.turn_controls != null && <Metric label="Puntos auxiliares de giro" value={String(fly.turn_controls)} />}
+          <Metric label="Waypoints por KMZ DJI Fly" value={`${wpCount} / 200`} />
+          {wpCount > 200 && <p className="text-xs text-amber-500">
+            Puedes guardar el plan completo. Para DJI Fly divide el área en misiones de hasta 200 puntos.
+          </p>}
+        </>}
         <Metric label="Distancia total" value={fmt(r.total_distance, 0, ' m')} />
         <Metric
           label="Duración estimada"

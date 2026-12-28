@@ -662,6 +662,10 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
             req, segments_a, turn_plan, survey.speed, to_geo, elevation_provider, dem_sample_interval,
             _rotate_points(poly_m, -angle_a),
         )
+        if len(waypoints) > 200:
+            warnings.append(
+                f"DJI Fly necesita dividir la misión. Quedaron {len(waypoints)} puntos y caben 200 por KMZ."
+            )
         extent = max(t.metadata["outside_m"] for t in turn_plan.turns)
         warnings.append(
             f"Giros exteriores hasta {extent:.1f} m más allá del extremo más largo de cada par. "

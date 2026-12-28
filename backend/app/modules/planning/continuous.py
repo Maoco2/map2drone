@@ -31,6 +31,31 @@ def orient_from_home(lines, lat, lon):
             line["heading"] = (line["heading"] + 180) % 360
 
 
+def simplify_ground(heights, spans, tolerance=1.0):
+    """Reduce only uniformly sampled scan lines. Keep turns and their tangent controls."""
+    keep = set()
+    max_error = 0.0
+    start = 0
+    for end, following in [*spans, (len(heights) - 1, len(heights) - 1)]:
+        # The first and last interior points isolate Fly's smoothing at either end.
+        keep.update((start, end))
+        keep.update(range(end, following + 1))
+        stack = [(start + 1, end - 1)]
+        while stack:
+            lo, hi = stack.pop()
+            keep.update((lo, hi))
+            if hi <= lo + 1:
+                continue
+            slope = (heights[hi] - heights[lo]) / (hi - lo)
+            error, pivot = max((abs(heights[j] - (heights[lo] + slope * (j - lo))), j) for j in range(lo + 1, hi))
+            if error > tolerance:
+                stack.extend(((lo, pivot), (pivot, hi)))
+            else:
+                max_error = max(max_error, error)
+        start = following
+    return sorted(keep), max_error
+
+
 def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, boundary):
     if not plan or plan.status != "VALID" or len(plan.turns) != len(lines) - 1 or not plan.turns:
         raise ValueError("Se requieren pasadas paralelas consecutivas con giros válidos.")
@@ -54,8 +79,8 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
     def add(x, y, heading):
         if points and math.hypot(x - points[-1][0], y - points[-1][1]) < 1.99:
             raise ValueError("Puntos de giro demasiado próximos. Revisa la separación o el radio.")
-        if len(points) >= 200:
-            raise ValueError("Más de 200 puntos con giros y relieve. Divide el área.")
+        if len(points) >= 200000:
+            raise ValueError("Más de 200 000 muestras de planificación. Divide el área.")
         points.append((x, y, heading % 360))
 
     for i, line in enumerate(lines):
@@ -122,21 +147,8 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
         )
 
     coords = [to_geo(x, y) for x, y, _ in points]
-    features = []
-    for i, (lo, hi) in enumerate(spans):
-        if LineString([(x, y) for x, y, _ in points[lo : hi + 1]]).intersects(interior):
-            raise ValueError("El giro invade el área de captura. Divide la rejilla o cambia la orientación.")
-        path = coords[lo : hi + 1]
-        turn = plan.turns[i]
-        turn.turn_distance_m = calculate_path_distance(path)
-        turn.turn_duration_s = turn.turn_distance_m / speed
-        feature = dict(
-            type="Feature", properties=dict(kind="turn_arc", turn=i), geometry=dict(type="LineString", coordinates=path)
-        )
-        turn.geometry = dict(type="FeatureCollection", features=[feature])
-        features.append(feature)
-    plan.geometry = dict(type="FeatureCollection", features=features)
-    plan.per_waypoint_curve_size = {}
+    sample_count = len(points)
+    max_error = None
     reference = None
     heights = [None] * len(points)
     if ground:
@@ -148,6 +160,30 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
         ):
             raise ValueError("DEM incompleto o ambiguo en despegue, líneas o giros. No se generó la ruta.")
         reference, *heights = samples
+        if any(not 0 < req.altitude + z - reference <= 500 for z in heights):
+            raise ValueError("Altura relativa al despegue fuera de rango.")
+        indices, max_error = simplify_ground(heights, spans)
+        remap = {old: new for new, old in enumerate(indices)}
+        spans = [(remap[lo], remap[hi]) for lo, hi in spans]
+        coords = [coords[i] for i in indices]
+        points = [points[i] for i in indices]
+        heights = [heights[i] for i in indices]
+    features = []
+    for i, (lo, hi) in enumerate(spans):
+        if LineString([(x, y) for x, y, _ in points[lo : hi + 1]]).intersects(interior):
+            raise ValueError("El giro invade el área de captura. Divide la rejilla o cambia la orientación.")
+        path = coords[lo : hi + 1]
+        turn = plan.turns[i]
+        turn.metadata.update(start_index=lo, end_index=hi)
+        turn.turn_distance_m = calculate_path_distance(path)
+        turn.turn_duration_s = turn.turn_distance_m / speed
+        feature = dict(
+            type="Feature", properties=dict(kind="turn_arc", turn=i), geometry=dict(type="LineString", coordinates=path)
+        )
+        turn.geometry = dict(type="FeatureCollection", features=[feature])
+        features.append(feature)
+    plan.geometry = dict(type="FeatureCollection", features=features)
+    plan.per_waypoint_curve_size = {}
     route = []
     for (lon, lat), (_, _, heading), z in zip(coords, points, heights):
         alt = req.altitude if z is None else req.altitude + z - reference
@@ -166,6 +202,9 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
         )
     return route, dict(
         profile="lito-tangent-v1",
+        sampled_points=sample_count,
+        max_interpolation_error_m=max_error,
+        turn_controls=sum(hi - lo - 1 for lo, hi in spans),
         height_reference="takeoff",
         home_elevation_m=reference,
         home_latitude=req.home_latitude,

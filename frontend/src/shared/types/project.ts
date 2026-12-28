@@ -163,7 +163,7 @@ export interface TurnGeometryResult {
 }
 
 export interface TurnRadiusPlanResult {
-  fly_route?: { profile: string; home_latitude?: number | null; home_longitude?: number | null };
+  fly_route?: { sampled_points?: number; max_interpolation_error_m?: number | null; turn_controls?: number; profile: string; home_latitude?: number | null; home_longitude?: number | null };
   mission_type: string;
   mode: string;
   status: TurnStatus;

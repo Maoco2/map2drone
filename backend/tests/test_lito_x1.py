@@ -160,3 +160,59 @@ def test_continuous_grid(ground, monkeypatch):
             provider.get_elevations = lambda pts: [0] * len(pts)
             with pytest.raises(HTTPException, match="DEM"):
                 api.calculate_grid(req, db)
+
+
+@pytest.mark.parametrize("rough", [False, True])
+def test_lito_27ha_ground(rough, monkeypatch):
+    import math
+
+    from app.core.seed_data import LITO_CAMERA, LITO_DRONE
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with sessionmaker(engine)() as db:
+        db.add(Camera(**LITO_CAMERA))
+        db.flush()
+        db.add(Drone(**LITO_DRONE))
+        db.flush()
+        scale = 111320 * math.cos(math.radians(37))
+        dx, dy = 300 / scale, 225 / 111320
+        ring = [[-6 + x * dx, 37 + y * dy] for x, y in [(-1,-1), (1,-1), (1,1), (-1,1), (-1,-1)]]
+
+        def dem(pts):
+            return [500 + (lat - 37) * 4000 + (5 * math.sin((lon + 6) * scale / 15) if rough else 0)
+                    for lat, lon in pts]
+
+        monkeypatch.setattr("app.modules.planning.engine.create_provider", lambda: SimpleNamespace(get_elevations=dem))
+        req = GridRequest(
+            polygon=dict(type="Polygon", coordinates=[ring]), drone_id="dji-lito-x1", rotation_deg=0,
+            altitude=100, overlap_frontal=75, overlap_lateral=75, capture_mode="TIME",
+            altitude_mode="ground", home_latitude=37, home_longitude=-6,
+            turn_radius=dict(mode="AUTO", safety_factor=1.25, max_lateral_acceleration_ms2=4.5,
+                             turn_clearance_m=4, fly_continuous=True),
+        )
+        result = api.calculate_grid(req, db)
+        tr = result.umm["parameters"]["turn_radius_result"]
+        stats = tr["fly_route"]
+        count = len(result.waypoints)
+        print(rough, result.num_lines, stats["sampled_points"], count, stats["turn_controls"])
+        assert stats["sampled_points"] > 200
+        assert stats["max_interpolation_error_m"] <= 1
+        assert (count > 200) == rough
+        assert any("200 por KMZ" in w for w in result.warnings) == rough
+        assert count == len(result.umm["waypoints"])
+        for turn in tr["turns"]:
+            lo, hi = (turn["metadata"][k] for k in ("start_index", "end_index"))
+            path = turn["geometry"]["features"][0]["geometry"]["coordinates"]
+            assert path == [[wp.longitude, wp.latitude] for wp in result.waypoints[lo:hi+1]]
+
+
+def test_ground_interpolation_keeps_ridges_and_dips():
+    from app.modules.planning.continuous import simplify_ground
+
+    z = [500, 501, 502, 511, 504, 505, 500, 507, 508, 509, 510]
+    keep, error = simplify_ground(z, [])
+    assert {0, 1, 3, 6, 9, 10}.issubset(keep)
+    for a, b in zip(keep, keep[1:]):
+        for j in range(a, b):
+            assert abs(z[a] + (z[b] - z[a]) * (j-a)/(b-a) - z[j]) <= 1
