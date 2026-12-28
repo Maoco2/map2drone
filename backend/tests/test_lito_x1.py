@@ -179,7 +179,10 @@ def test_lito_27ha_ground(rough, monkeypatch):
         dx, dy = 300 / scale, 225 / 111320
         ring = [[-6 + x * dx, 37 + y * dy] for x, y in [(-1,-1), (1,-1), (1,1), (-1,1), (-1,-1)]]
 
+        calls = []
+
         def dem(pts):
+            calls.append(len(pts))
             return [500 + (lat - 37) * 4000 + (5 * math.sin((lon + 6) * scale / 15) if rough else 0)
                     for lat, lon in pts]
 
@@ -195,7 +198,20 @@ def test_lito_27ha_ground(rough, monkeypatch):
         tr = result.umm["parameters"]["turn_radius_result"]
         stats = tr["fly_route"]
         count = len(result.waypoints)
-        print(rough, result.num_lines, stats["sampled_points"], count, stats["turn_controls"])
+        assert "auto" not in stats
+        calls.clear()
+        auto = api.calculate_grid(req.model_copy(update={"rotation_deg": None}), db)
+        assert len(calls) == 1
+        summary = auto.umm["parameters"]["turn_radius_result"]["fly_route"]["auto"]
+        assert summary["compared"] >= 2
+        assert summary["home_distance_m"] > 0
+        assert summary["profile_change_m"] > 0
+        assert auto.sweep_deg == (90 if rough else 0)
+        assert len(auto.waypoints) <= min(count, 200)
+        assert auto.capture_interval.effective_front_overlap >= req.overlap_frontal
+        assert auto.line_spacing <= auto.footprint_width * 0.95 * 0.25 + 0.01
+        assert auto.turn_radius_result["status"] == "VALID"
+        assert auto.estimated_time_sec <= result.estimated_time_sec * 1.02
         assert stats["sampled_points"] > 200
         assert stats["max_interpolation_error_m"] <= 1
         assert (count > 200) == rough
@@ -216,3 +232,32 @@ def test_ground_interpolation_keeps_ridges_and_dips():
     for a, b in zip(keep, keep[1:]):
         for j in range(a, b):
             assert abs(z[a] + (z[b] - z[a]) * (j-a)/(b-a) - z[j]) <= 1
+
+
+def test_turn_controls_keep_terrain_breakpoints():
+    from app.modules.planning.continuous import simplify_ground
+
+    controls = {3: [4, 6, 8, 10, 12, 14]}
+    elevations = [100.0] * 19
+    keep, _ = simplify_ground(elevations, [(3, 15)], controls=controls)
+    assert keep == [0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 15, 16, 17, 18]
+    elevations[7] += 3
+    keep, error = simplify_ground(elevations, [(3, 15)], controls=controls)
+    assert 7 in keep and error <= 1
+
+
+def test_orientation_compares_rotated_edges_and_round_trip_home():
+    from app.modules.planning.orientation import candidate_angles, rank_grid
+
+    angles = candidate_angles([(0, 0), (10, 5), (9, 7), (-1, 2)])
+    assert 26.5651 in angles and 116.5651 in angles
+    req = SimpleNamespace(home_latitude=37, home_longitude=-6)
+
+    def score(lon):
+        route = SimpleNamespace(
+            total_distance=100, recommended_speed_ms=5,
+            waypoints=[SimpleNamespace(latitude=37, longitude=x, altitude=80) for x in (lon, lon + 0.001)],
+        )
+        return rank_grid(req, route)[0]
+
+    assert score(-6) < score(-5.99)

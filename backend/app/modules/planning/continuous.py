@@ -1,6 +1,7 @@
 """Materialize tangent survey turnarounds in the grid's rotated metre frame."""
 
 import math
+from functools import partial
 
 from pyproj import Geod
 from shapely.geometry import LineString, Polygon, box
@@ -31,16 +32,18 @@ def orient_from_home(lines, lat, lon):
             line["heading"] = (line["heading"] + 180) % 360
 
 
-def simplify_ground(heights, spans, tolerance=1.0):
-    """Reduce only uniformly sampled scan lines. Keep turns and their tangent controls."""
+def simplify_ground(heights, spans, tolerance=1.0, controls=None):
+    """Simplify uniform spans between fixed geometric controls, including turn elevations."""
     keep = set()
     max_error = 0.0
     start = 0
     for end, following in [*spans, (len(heights) - 1, len(heights) - 1)]:
         # The first and last interior points isolate Fly's smoothing at either end.
         keep.update((start, end))
-        keep.update(range(end, following + 1))
         stack = [(start + 1, end - 1)]
+        if following > end:
+            anchors = [end, *(controls[end] if controls else range(end + 1, following)), following]
+            stack.extend(zip(anchors, anchors[1:]))
         while stack:
             lo, hi = stack.pop()
             keep.update((lo, hi))
@@ -56,7 +59,7 @@ def simplify_ground(heights, spans, tolerance=1.0):
     return sorted(keep), max_error
 
 
-def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, boundary):
+def prepare_path(req, lines, plan, speed, to_geo, sample_interval, boundary):
     if not plan or plan.status != "VALID" or len(plan.turns) != len(lines) - 1 or not plan.turns:
         raise ValueError("Se requieren pasadas paralelas consecutivas con giros válidos.")
     ground = req.altitude_mode == "ground"
@@ -75,6 +78,7 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
         raise ValueError("El área es demasiado estrecha.")
     points = []
     spans = []
+    controls = {}
 
     def add(x, y, heading):
         if points and math.hypot(x - points[-1][0], y - points[-1][1]) < 1.99:
@@ -125,9 +129,15 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
                 add(x0 + (x1 - x0) * k / count, level, heading)
 
         extend(b, x, y, h)
-        count = max(2, math.ceil(math.pi * r / (2 * min(step, 7))))
+        # Preserve tangencies and cap chord deviation at 1.5 m and angular step at 45 degrees.
+        segments = max(2, math.ceil(math.pi / (4 * math.acos(max(0, 1 - 1.5 / r)))))
+        stride = max(1, math.ceil(math.pi * r / (2 * segments * min(step, 7)))) if ground else 1
+        count = segments * stride
+        controls[start] = []
         for half in (0, 1):
             for k in range(count + 1):
+                if k % stride == 0:
+                    controls[start].append(len(points))
                 angle = (half + k / count) * math.pi / 2
                 offset = gap - r if half else r
                 add(
@@ -147,14 +157,17 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
         )
 
     coords = [to_geo(x, y) for x, y, _ in points]
+    locations = ([(req.home_latitude, req.home_longitude)] + [(lat, lon) for lon, lat in coords]) if ground else []
+    return locations, partial(_finish_path, req, plan, speed, points, coords, spans, controls, interior)
+
+
+def _finish_path(req, plan, speed, points, coords, spans, controls, interior, samples):
+    ground = req.altitude_mode == "ground"
     sample_count = len(points)
     max_error = None
     reference = None
     heights = [None] * len(points)
     if ground:
-        samples = provider.get_elevations(
-            [(req.home_latitude, req.home_longitude)] + [(lat, lon) for lon, lat in coords]
-        )
         if len(samples) != len(coords) + 1 or any(
             z is None or not math.isfinite(z) or z == 0 or not -500 < z < 9000 for z in samples
         ):
@@ -162,7 +175,7 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
         reference, *heights = samples
         if any(not 0 < req.altitude + z - reference <= 500 for z in heights):
             raise ValueError("Altura relativa al despegue fuera de rango.")
-        indices, max_error = simplify_ground(heights, spans)
+        indices, max_error = simplify_ground(heights, spans, controls=controls)
         remap = {old: new for new, old in enumerate(indices)}
         spans = [(remap[lo], remap[hi]) for lo, hi in spans]
         coords = [coords[i] for i in indices]

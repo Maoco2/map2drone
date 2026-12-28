@@ -2,6 +2,7 @@ import { Source, Layer, Marker, Popup } from 'react-map-gl/maplibre';
 import type { LayerProps } from 'react-map-gl/maplibre';
 import { useMissionStore } from '@/modules/missions/planningStore';
 import { useTurnRadiusStore } from '@/modules/planning/turnRadiusStore';
+import { useMapStore } from './store';
 import { useMemo } from 'react';
 
 const scanLineLayer: LayerProps = {
@@ -117,17 +118,19 @@ const clearanceBufferOutlineLayer: LayerProps = {
 function WaypointMarker({
   feature,
   selected,
+  compact,
   onSelect,
 }: {
   feature: GeoJSON.Feature;
   selected: boolean;
+  compact: boolean;
   onSelect: (f: GeoJSON.Feature) => void;
 }) {
   const coords = (feature.geometry as GeoJSON.Point).coordinates;
   const props = feature.properties as Record<string, any>;
   const index = props.index;
   const altitude = props.altitude;
-  const radius = index >= 100 ? 14 : 11;
+  const radius = compact ? 4 : index >= 100 ? 14 : 11;
 
   return (
     <Marker longitude={coords[0]} latitude={coords[1]}>
@@ -157,9 +160,9 @@ function WaypointMarker({
             cursor: 'pointer',
           }}
         >
-          {index}
+          {!compact && index}
         </div>
-        <div
+        {!compact && <div
           style={{
             position: 'absolute',
             left: 0,
@@ -177,7 +180,7 @@ function WaypointMarker({
           }}
         >
           {Math.round(altitude)}m
-        </div>
+        </div>}
       </div>
     </Marker>
   );
@@ -250,6 +253,20 @@ export default function FlightLinesLayer() {
   const setSelectedWpIndex = useMissionStore((s) => s.setSelectedWaypointIndex);
   const preview = useTurnRadiusStore((s) => s.result);
   const planned = useMissionStore((s) => s.gridResult?.turn_radius_result);
+  const zoom = useMapStore(s => s.viewState.zoom);
+  const turnControls = useMemo(() => {
+    const ids = new Set<number>();
+    if (planned?.fly_route) {
+      for (const turn of planned.turns ?? []) {
+        const from = Number(turn.metadata?.start_index);
+        const to = Number(turn.metadata?.end_index);
+        if (Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to <= (geoJSON?.features.length ?? 0)) {
+          for (let i = from + 1; i < to; i++) ids.add(i);
+        }
+      }
+    }
+    return ids;
+  }, [planned, geoJSON]);
   const turnRadiusResult = planned?.fly_route ? planned : preview;
 
   const data = useMemo(() => {
@@ -304,6 +321,7 @@ export default function FlightLinesLayer() {
           key={f.id}
           feature={f}
           selected={selectedWpIndex === i}
+          compact={selectedWpIndex !== i && zoom < 20 && turnControls.has(i)}
           onSelect={() => setSelectedWpIndex(selectedWpIndex === i ? null : i)}
         />
       ))}

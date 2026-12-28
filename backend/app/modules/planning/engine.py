@@ -14,7 +14,7 @@ from app.core.photogrammetry.capture_interval import (
     compute_minimum_plausible_agl,
 )
 from app.models.schemas import Drone
-from app.modules.planning.continuous import continuous_grid, orient_from_home
+from app.modules.planning.continuous import orient_from_home, prepare_path
 from app.modules.planning.core.camera import get_camera_required
 from app.modules.planning.core.metrics import calculate_mission_metrics
 from app.modules.planning.core.photo_points import annotate_photo_points, photo_points_to_dicts
@@ -23,6 +23,7 @@ from app.modules.planning.core.spacing import calculate_line_spacing, calculate_
 from app.modules.planning.core.speed import calculate_recommended_speed
 from app.modules.planning.core.survey import plan_survey
 from app.modules.planning.elevation import ElevationProvider, create_provider
+from app.modules.planning.orientation import PendingGrid, choose_grid
 from app.schemas.schemas import GridRequest, GridResponse, GSDRequest, GSDResponse, WaypointSchema
 
 # ---------------------------------------------------------------------------
@@ -467,8 +468,6 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     if req.drone_id:
         drone = db_session.query(Drone).filter(Drone.id == req.drone_id).first()
 
-    warnings: list[str] = []
-
     # Shutter-limited speed (Planning Core)
     gsd = calc_gsd(req.altitude, camera.focal_length_mm, camera.pixel_size_um)
     recommended_speed_ms = calculate_recommended_speed(
@@ -496,13 +495,29 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     center_lon = (min(lons) + max(lons)) / 2
     poly_m = _lnglat_to_meters(poly_geo, center_lat, center_lon)
 
-    # 3. Find sweep angle
-    sweep_deg = (
-        req.rotation_deg
-        if req.rotation_deg is not None
-        else _find_optimal_angle(poly_m, line_spacing_m, photo_spacing_m)
-    )
+    continuous = (req.turn_radius or {}).get("fly_continuous") is True
+    provider = create_provider() if req.altitude_mode == "ground" else None
 
+    def prepare(angle):
+        return _grid_at_angle(
+            req, camera, drone, recommended_speed_ms, gsd, fw, fh, line_spacing_m, photo_spacing_m,
+            center_lat, center_lon, poly_m, angle, provider,
+        )
+
+    if continuous and req.rotation_deg is None:
+        return choose_grid(req, poly_m, prepare, provider)
+    angle = req.rotation_deg if req.rotation_deg is not None else _find_optimal_angle(
+        poly_m, line_spacing_m, photo_spacing_m
+    )
+    pending = prepare(angle)
+    return pending.finish(provider.get_elevations(pending.samples) if pending.samples else [])
+
+
+def _grid_at_angle(
+    req, camera, drone, recommended_speed_ms, gsd, fw, fh, line_spacing_m, photo_spacing_m,
+    center_lat, center_lon, poly_m, sweep_deg, elevation_provider,
+) -> PendingGrid:
+    warnings: list[str] = []
     # 3b. For cross grid, generate both angles
     angle_a = sweep_deg
     angle_b = sweep_deg + 90 if req.grid_type == "cross" else None
@@ -547,11 +562,9 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     wp_mode = {"takeoff": "vertex", "ground": "terrain"}.get(req.altitude_mode, "photo")
 
     # 4b. Create elevation provider for terrain mode
-    elevation_provider: Optional[ElevationProvider] = None
     dem_sample_interval = 10.0
     dem_elevation_threshold = 5.0
     if wp_mode == "terrain":
-        elevation_provider = create_provider()
         # SRTM ~30m: sample every 20m, threshold 5m
         res = req.dem_resolution_m or 30.0
         dem_sample_interval = max(2.0, min(20.0, res * 0.67))
@@ -653,69 +666,80 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     photo_count = survey.photo_count
     photo_spacing_m = survey.photo_spacing
 
-    profile = None
+    locations = []
+    finish_path = None
     if continuous:
+        if (survey.photo_spacing > fh_ci * (1 - req.overlap_frontal / 100) + 1e-6
+                or line_spacing_m > fw * ci_agl / req.altitude * (1 - req.overlap_lateral / 100) + 1e-6):
+            raise ValueError("La orientación no cumple el traslape solicitado.")
+
         def to_geo(x, y):
             return _meters_to_lnglat(_rotate_points([[x, y]], angle_a), center_lat, center_lon)[0]
 
-        waypoints, profile = continuous_grid(
-            req, segments_a, turn_plan, survey.speed, to_geo, elevation_provider, dem_sample_interval,
+        locations, finish_path = prepare_path(
+            req, segments_a, turn_plan, survey.speed, to_geo, dem_sample_interval,
             _rotate_points(poly_m, -angle_a),
         )
-        if len(waypoints) > 200:
+
+    def finish(samples):
+        route, profile = finish_path(samples) if finish_path else (waypoints, None)
+        if continuous:
+            if len(route) > 200:
+                warnings.append(
+                    f"DJI Fly necesita dividir la misión. Quedaron {len(route)} puntos y caben 200 por KMZ."
+                )
+            extent = max(t.metadata["outside_m"] for t in turn_plan.turns)
             warnings.append(
-                f"DJI Fly necesita dividir la misión. Quedaron {len(waypoints)} puntos y caben 200 por KMZ."
+                f"Giros exteriores hasta {extent:.1f} m más allá del extremo más largo de cada par. "
+                "Revisa todo el recorrido."
             )
-        extent = max(t.metadata["outside_m"] for t in turn_plan.turns)
-        warnings.append(
-            f"Giros exteriores hasta {extent:.1f} m más allá del extremo más largo de cada par. "
-            "Revisa todo el recorrido."
+        tr = turn_plan.model_dump(mode="json") if turn_plan else None
+        if continuous:
+            tr["fly_route"] = profile
+        wps_geo_heading = [(w.longitude, w.latitude, w.heading) for w in route]
+        metrics = calculate_mission_metrics(
+            wps_geo_heading,
+            speed_mps=recommended_speed_ms,
+            num_lines=total_lines,
+            turn_plan=None if continuous else turn_plan,
+            **({"turn_overhead_s_per_line": 0} if continuous else {}),
+            drone_flight_time_min=drone.flight_time_min if drone else None,
         )
-    tr = turn_plan.model_dump(mode="json") if turn_plan else None
-    if continuous:
-        tr["fly_route"] = profile
-    wps_geo_heading = [(w.longitude, w.latitude, w.heading) for w in waypoints]
-    metrics = calculate_mission_metrics(
-        wps_geo_heading,
-        speed_mps=recommended_speed_ms,
-        num_lines=total_lines,
-        turn_plan=None if continuous else turn_plan,
-        **({"turn_overhead_s_per_line": 0} if continuous else {}),
-        drone_flight_time_min=drone.flight_time_min if drone else None,
-    )
-    total_distance = metrics.total_distance_m
-    estimated_time_sec = metrics.total_time_s
-    battery_count = metrics.battery_count
+        total_distance = metrics.total_distance_m
+        estimated_time_sec = metrics.total_time_s
+        battery_count = metrics.battery_count
 
-    # Authoritative output geometry + photo points (EPSG:4326)
-    photo_points = photo_points_to_dicts(annotate_photo_points(waypoints, recommended_speed_ms))
+        # Authoritative output geometry + photo points (EPSG:4326)
+        photo_points = photo_points_to_dicts(annotate_photo_points(route, recommended_speed_ms))
 
-    return GridResponse(
-        waypoints=waypoints,
-        total_distance=round(total_distance, 2),
-        estimated_time_sec=round(estimated_time_sec, 1),
-        photo_count=photo_count,
-        battery_count=battery_count,
-        gsd=round(gsd, 4),
-        footprint_width=round(fw, 2),
-        footprint_height=round(fh, 2),
-        line_spacing=round(line_spacing_m, 2),
-        photo_spacing=round(photo_spacing_m, 2),
-        recommended_speed_ms=round(recommended_speed_ms, 2),
-        speed_limiting_factor=survey.limiting_factor,
-        sweep_deg=round(sweep_deg, 1),
-        num_lines=total_lines,
-        waypoint_mode=wp_mode,
-        warnings=warnings,
-        capture_interval=build_capture_interval_block(
-            ci,
-            planned_agl_m=req.altitude,
-            terrain_follow=(wp_mode == "terrain"),
-            assumed_agl_m=ci_agl,
-            assumed_footprint_length_m=fh_ci,
-        ),
-        turn_radius_result=tr,
-        turn_radius_warnings=turn_radius_warnings,
-        flight_lines_geojson=_flight_lines_to_geojson(all_segments),
-        photo_points=photo_points,
-    )
+        return GridResponse(
+            waypoints=route,
+            total_distance=round(total_distance, 2),
+            estimated_time_sec=round(estimated_time_sec, 1),
+            photo_count=photo_count,
+            battery_count=battery_count,
+            gsd=round(gsd, 4),
+            footprint_width=round(fw, 2),
+            footprint_height=round(fh, 2),
+            line_spacing=round(line_spacing_m, 2),
+            photo_spacing=round(photo_spacing_m, 2),
+            recommended_speed_ms=round(recommended_speed_ms, 2),
+            speed_limiting_factor=survey.limiting_factor,
+            sweep_deg=round(sweep_deg, 1),
+            num_lines=total_lines,
+            waypoint_mode=wp_mode,
+            warnings=warnings,
+            capture_interval=build_capture_interval_block(
+                ci,
+                planned_agl_m=req.altitude,
+                terrain_follow=(wp_mode == "terrain"),
+                assumed_agl_m=ci_agl,
+                assumed_footprint_length_m=fh_ci,
+            ),
+            turn_radius_result=tr,
+            turn_radius_warnings=turn_radius_warnings,
+            flight_lines_geojson=_flight_lines_to_geojson(all_segments),
+            photo_points=photo_points,
+        )
+
+    return PendingGrid(locations, finish)

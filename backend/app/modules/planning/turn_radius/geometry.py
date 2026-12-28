@@ -24,6 +24,7 @@ in (x=east, y=north). This yields clockwise (RIGHT) and counter-clockwise
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 from typing import Iterable, Optional, Sequence, Tuple
 
 from pyproj import CRS, Transformer
@@ -39,6 +40,7 @@ def utm_epsg_for(lon: float, lat: float) -> int:
     return 32600 + zone if lat >= 0 else 32700 + zone
 
 
+@lru_cache(maxsize=32)
 def make_transformer(src_epsg: int, dst_epsg: int) -> Transformer:
     return Transformer.from_crs(CRS.from_epsg(src_epsg), CRS.from_epsg(dst_epsg), always_xy=True)
 

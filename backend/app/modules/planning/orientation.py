@@ -1,0 +1,99 @@
+"""Compare complete DJI Fly grids. Angles are degrees from the local east axis."""
+
+import math
+from dataclasses import dataclass
+from typing import Callable
+
+from pyproj import Geod
+from shapely.geometry import Polygon
+
+from app.schemas.schemas import GridResponse
+
+
+@dataclass
+class PendingGrid:
+    samples: list[tuple[float, float]]
+    finish: Callable[[list[float]], GridResponse]
+
+
+def candidate_angles(polygon):
+    shape = Polygon(polygon)
+    if not shape.is_valid or shape.area <= 0:
+        raise ValueError("El polígono de captura no es válido.")
+    axes = {0.0, 90.0}
+    for ring, limit in [(shape.minimum_rotated_rectangle.exterior, 1), (shape.exterior, 4)]:
+        vertices = list(ring.coords)
+        edges = [(x2 - x, y2 - y) for (x, y), (x2, y2) in zip(vertices, vertices[1:])]
+        for dx, dy in sorted(edges, key=lambda e: -math.hypot(*e))[:limit]:
+            angle = round(math.degrees(math.atan2(dy, dx)), 4) % 180
+            axes.update((angle, round((angle + 90) % 180, 4)))
+    return sorted(axes | set(range(0, 180, 10)))
+
+
+def rank_grid(req, result):
+    pts = result.waypoints
+    geod = Geod(ellps="WGS84")
+    home = 0.0
+    if req.home_latitude is not None and req.home_longitude is not None:
+        home = sum(
+            geod.inv(req.home_longitude, req.home_latitude, p.longitude, p.latitude)[2] for p in (pts[0], pts[-1])
+        )
+    # Compare distances at planned speed, including terrain grades. Not a prediction of RTH behaviour.
+    climb = 0.0
+    extra = 0.0
+    for a, b in zip(pts, pts[1:]):
+        dz = abs(a.altitude - b.altitude)
+        if dz:
+            horizontal = geod.inv(a.longitude, a.latitude, b.longitude, b.latitude)[2]
+            extra += math.hypot(horizontal, dz) - horizontal
+            climb += dz
+    seconds = (result.total_distance + home + extra) / result.recommended_speed_ms
+    return seconds, len(pts), climb, home, result
+
+
+def choose_grid(req, polygon, prepare, provider):
+    prepared = []
+    sample_count = 0
+    failures = []
+    unique = {}
+    for angle in candidate_angles(polygon):
+        try:
+            candidate = prepare(angle)
+        except ValueError as exc:
+            failures.append(str(exc))
+            continue
+        sample_count += len(candidate.samples)
+        if sample_count > 200000:
+            raise ValueError("Demasiadas muestras para comparar en AUTO. Fija el ángulo o divide el área.")
+        prepared.append(candidate)
+        unique.update(dict.fromkeys(candidate.samples))
+    if unique:
+        heights = provider.get_elevations(list(unique))
+        if len(heights) != len(unique):
+            raise ValueError("DEM incompleto al comparar orientaciones.")
+        unique.update(zip(unique, heights))
+    valid = []
+    terrain_errors = []
+    for candidate in prepared:
+        try:
+            result = candidate.finish([unique[p] for p in candidate.samples])
+            valid.append(rank_grid(req, result))
+        except ValueError as exc:
+            terrain_errors.append(str(exc))
+    if not valid:
+        failures.extend(terrain_errors)
+        raise ValueError(failures[-1] if failures else "No hay una orientación válida.")
+    # Prefer one KMZ. Within 2% of the fastest eligible route, save points and vertical travel.
+    eligible = [v for v in valid if v[1] <= 200] or valid
+    fastest = min(v[0] for v in eligible)
+    seconds, _, relief, home, best = min(
+        (v for v in eligible if v[0] <= fastest * 1.02),
+        key=lambda v: (v[1], v[2], v[0], v[4].sweep_deg),
+    )
+    best.turn_radius_result["fly_route"]["auto"] = dict(
+        compared=len(valid),
+        home_distance_m=round(home, 1) if req.home_latitude is not None else None,
+        profile_change_m=round(relief, 1),
+        comparison_seconds=round(seconds, 1),
+    )
+    return best

@@ -71,6 +71,15 @@ export default function ResultsView() {
         <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Resumen del vuelo</h4>
         <Metric label="Waypoints" value={String(r.waypoints?.length ?? 0)} />
         {fly && <>
+          {fly.auto && <>
+            <Metric label="Orientaciones válidas" value={String(fly.auto.compared)} />
+            {fly.auto.home_distance_m != null && (
+              <Metric label="Home · ida y vuelta estimada" value={fmt(fly.auto.home_distance_m, 0, ' m')} />
+            )}
+            {fly.max_interpolation_error_m != null && (
+              <Metric label="Ascenso + descenso en ruta" value={fmt(fly.auto.profile_change_m, 1, ' m')} />
+            )}
+          </>}
           {fly.max_interpolation_error_m != null && <>
             <Metric label="Muestras del terreno" value={String(fly.sampled_points)} />
             <Metric label="Error máx. de interpolación DEM" value={fmt(fly.max_interpolation_error_m, 2, ' m')} />
@@ -122,7 +131,7 @@ export default function ResultsView() {
             <Metric label="Líneas de vuelo" value={resultStale ? '—' : String(r.num_lines ?? '—')} />
             <Metric
               label="Orientación aplicada"
-              value={resultStale ? '—' : formatOrDash(r.sweep_deg, (v) => `${Math.round(Number(v))}°`)}
+              value={resultStale ? '—' : formatOrDash(r.sweep_deg, (v) => `${Number(Number(v).toFixed(1))}°`)}
             />
           </>
         )}

@@ -661,7 +661,9 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--color-text-secondary)' }}>
                       {gridRotationDeg === null
-                        ? 'El motor elige el ángulo óptimo.'
+                        ? (flyTurns && droneId === 'dji-lito-x1'
+                          ? 'AUTO compara pasadas, giros y trayectos desde y hacia Home. En Suelo incluye el relieve. Prioriza un solo KMZ y menos puntos entre rutas de tiempo similar.'
+                          : 'El motor elige el ángulo óptimo.')
                         : `Barrido fijado a ${normalizeRotationDeg(gridRotationDeg)}°. La geometría dibujada no se modifica.`}
                     </div>
                   </div>
