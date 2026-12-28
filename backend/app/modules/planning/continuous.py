@@ -32,7 +32,7 @@ def orient_from_home(lines, lat, lon):
             line["heading"] = (line["heading"] + 180) % 360
 
 
-def simplify_ground(heights, spans, tolerance=1.0, controls=None):
+def simplify_ground(heights, spans, tolerance=1.0, controls=None, native=False):
     """Simplify uniform spans between fixed geometric controls, including turn elevations."""
     keep = set()
     max_error = 0.0
@@ -40,7 +40,7 @@ def simplify_ground(heights, spans, tolerance=1.0, controls=None):
     for end, following in [*spans, (len(heights) - 1, len(heights) - 1)]:
         # The first and last interior points isolate Fly's smoothing at either end.
         keep.update((start, end))
-        stack = [(start + 1, end - 1)]
+        stack = [(start, end)] if native else [(start + 1, end - 1)]
         if following > end:
             anchors = [end, *(controls[end] if controls else range(end + 1, following)), following]
             stack.extend(zip(anchors, anchors[1:]))
@@ -87,6 +87,22 @@ def prepare_path(req, lines, plan, speed, to_geo, sample_interval, boundary):
             raise ValueError("Más de 200 000 muestras de planificación. Divide el área.")
         points.append((x, y, heading % 360))
 
+    native = (req.turn_radius or {}).get("fly_native") is True
+    probes = []
+    lines = [dict(line) for line in lines]
+    if native:
+        for line, nxt, turn in zip(lines, lines[1:], plan.turns):
+            a, b, c = line["entry_x_rot"], line["exit_x_rot"], nxt["entry_x_rot"]
+            y, yn = line["y_rot"], nxt["y_rot"]
+            sign = 1 if b > a else -1
+            xmin, _, xmax, _ = polygon.bounds
+            strip = polygon.intersection(box(xmin - 1, min(y, yn), xmax + 1, max(y, yn)))
+            edge = strip.bounds[2 if sign == 1 else 0]
+            x = edge + sign * (max(4, turn.clearance_m) + turn.radius_m)
+            line["exit_x_rot"] = nxt["entry_x_rot"] = x
+            turn.extension_before_m, turn.extension_after_m = abs(x - b), abs(x - c)
+            turn.metadata.update(outside_m=min(abs(x - b), abs(x - c)))
+
     for i, line in enumerate(lines):
         y, h = line["y_rot"], line["heading"]
         a, b = line["entry_x_rot"], line["exit_x_rot"]
@@ -94,6 +110,8 @@ def prepare_path(req, lines, plan, speed, to_geo, sample_interval, boundary):
         # Collinear controls isolate the straight passes from Fly's curve smoothing.
         step = min(40, sample_interval) if ground else 40
         n = max(3, math.ceil(abs(b - a) / step))
+        if native and not ground:
+            n = 1
         for j in range(n + 1):
             add(a + (b - a) * j / n, y, h)
         if i == len(lines) - 1:
@@ -113,6 +131,23 @@ def prepare_path(req, lines, plan, speed, to_geo, sample_interval, boundary):
             or abs(abs(h - nxt["heading"]) - 180) > 1e-5
         ):
             raise ValueError("Radio o velocidad incompatible con la conexión entre pasadas.")
+        if native:
+            lo = len(points) - 1
+            spans.append((lo, lo + 1))
+            controls[lo] = []
+            # DEM-only samples on the connector and on both nominal 90° arcs.
+            if ground:
+                count = max(2, math.ceil(gap / min(step, 5)))
+                for j in range(1, count):
+                    dy = gap * j / count
+                    probes.append((lo, b, y + side * dy, dy))
+                    d = min(dy, gap - dy)
+                    if d < r:
+                        dx = r - math.sqrt(max(0, r * r - (r - d) ** 2))
+                        probes.append((lo, b - sign * dx, y + side * dy, dy))
+                for level, dy in ((y, 0), (next_y, gap)):
+                    probes.append((lo, b - sign * r, level, dy))
+            continue
         # Put both tangencies beyond the longer pass. Never cut into the capture lines.
         c = nxt["entry_x_rot"]
         pad = max(4, turn.clearance_m)
@@ -158,25 +193,43 @@ def prepare_path(req, lines, plan, speed, to_geo, sample_interval, boundary):
 
     coords = [to_geo(x, y) for x, y, _ in points]
     locations = ([(req.home_latitude, req.home_longitude)] + [(lat, lon) for lon, lat in coords]) if ground else []
-    return locations, partial(_finish_path, req, plan, speed, points, coords, spans, controls, interior)
+    for _, x, y, _ in probes:
+        lon, lat = to_geo(x, y)
+        locations.append((lat, lon))
+    return locations, partial(_finish_path, req, plan, speed, points, coords, spans, controls, interior, probes)
 
 
-def _finish_path(req, plan, speed, points, coords, spans, controls, interior, samples):
+def _finish_path(req, plan, speed, points, coords, spans, controls, interior, probes, samples):
+    native = (req.turn_radius or {}).get("fly_native") is True
     ground = req.altitude_mode == "ground"
     sample_count = len(points)
     max_error = None
     reference = None
     heights = [None] * len(points)
     if ground:
-        if len(samples) != len(coords) + 1 or any(
+        if len(samples) != len(coords) + 1 + len(probes) or any(
             z is None or not math.isfinite(z) or z == 0 or not -500 < z < 9000 for z in samples
         ):
             raise ValueError("DEM incompleto o ambiguo en despegue, líneas o giros. No se generó la ruta.")
-        reference, *heights = samples
+        reference = samples[0]
+        heights = samples[1 : sample_count + 1]
         if any(not 0 < req.altitude + z - reference <= 500 for z in heights):
             raise ValueError("Altura relativa al despegue fuera de rango.")
-        indices, max_error = simplify_ground(heights, spans, controls=controls)
+        indices, max_error = simplify_ground(heights, spans, controls=controls, native=native)
         remap = {old: new for new, old in enumerate(indices)}
+        if native:
+            # Check the nominal curve against the adjacent linear altitude profiles.
+            for (lo, x, _, dy), z in zip(probes, samples[sample_count + 1 :]):
+                gap = abs(points[lo + 1][1] - points[lo][1])
+                dx = abs(x - points[lo][0])
+                expected = heights[lo] + (heights[lo + 1] - heights[lo]) * dy / gap
+                if dx:
+                    near = lo if dy < gap / 2 else lo + 1
+                    other = indices[remap[near] + (-1 if near == lo else 1)]
+                    expected += dx * (heights[other] - heights[near]) / abs(points[near][0] - points[other][0])
+                if abs(z - expected) > 1 or not 0 < req.altitude + z - reference <= 500:
+                    raise ValueError("Ground no admite este giro nativo. Usa giros con puntos auxiliares.")
+                max_error = max(max_error, abs(z - expected))
         spans = [(remap[lo], remap[hi]) for lo, hi in spans]
         coords = [coords[i] for i in indices]
         points = [points[i] for i in indices]
@@ -187,6 +240,10 @@ def _finish_path(req, plan, speed, points, coords, spans, controls, interior, sa
             raise ValueError("El giro invade el área de captura. Divide la rejilla o cambia la orientación.")
         path = coords[lo : hi + 1]
         turn = plan.turns[i]
+        if native:
+            for j, k in ((lo, lo - 1), (hi, hi + 1)):
+                if abs(points[j][0] - points[k][0]) <= turn.radius_m:
+                    raise ValueError("Espacio insuficiente para anticipar el giro nativo.")
         turn.metadata.update(start_index=lo, end_index=hi)
         turn.turn_distance_m = calculate_path_distance(path)
         turn.turn_duration_s = turn.turn_distance_m / speed
@@ -214,8 +271,8 @@ def _finish_path(req, plan, speed, points, coords, spans, controls, interior, sa
             )
         )
     return route, dict(
-        profile="lito-tangent-v1",
-        sampled_points=sample_count,
+        profile="lito-native-v1" if native else "lito-tangent-v1",
+        sampled_points=sample_count + len(probes),
         max_interpolation_error_m=max_error,
         turn_controls=sum(hi - lo - 1 for lo, hi in spans),
         height_reference="takeoff",

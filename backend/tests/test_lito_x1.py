@@ -140,6 +140,24 @@ def test_continuous_grid(ground, monkeypatch):
             assert t["metadata"]["outside_m"] >= t["radius_m"] + 3.99
             assert t["radius_m"] >= t["safe_radius_m"]
             assert t["metadata"]["end_index"] > t["metadata"]["start_index"] + 3
+        native_req = req.model_copy(update={"turn_radius": dict(req.turn_radius, fly_native=True)})
+        native = api.calculate_grid(native_req, db)
+        data = native.umm["parameters"]["turn_radius_result"]
+        assert data["fly_route"]["profile"] == "lito-native-v1"
+        assert data["fly_route"]["turn_controls"] == 0
+        assert len(native.waypoints) == 2 * (len(data["turns"]) + 1)
+        for turn in data["turns"]:
+            meta = turn["metadata"]
+            assert meta["end_index"] == meta["start_index"] + 1
+            assert meta["outside_m"] >= turn["radius_m"] + 3.99
+        for wp in native.umm["waypoints"]:
+            assert wp["altitude_m"] == pytest.approx(80 + wp["terrain_elevation_m"] - 499 if ground else 80)
+        if ground:
+            sample = provider.get_elevations
+            provider.get_elevations = lambda pts: sample(pts)[:-1] + [600]
+            with pytest.raises(Exception, match="Ground"):
+                api.calculate_grid(native_req, db)
+            provider.get_elevations = sample
         for lon, lat in ring[:4]:
             rotated = api.calculate_grid(req.model_copy(update={"home_latitude": lat, "home_longitude": lon}), db)
             ends = [pt for f in rotated.flight_lines_geojson["features"] for pt in f["geometry"]["coordinates"]]
@@ -198,6 +216,13 @@ def test_lito_27ha_ground(rough, monkeypatch):
         tr = result.umm["parameters"]["turn_radius_result"]
         stats = tr["fly_route"]
         count = len(result.waypoints)
+        if not rough:
+            native = api.calculate_grid(req.model_copy(update={
+                "rotation_deg": None, "turn_radius": dict(req.turn_radius, fly_native=True)
+            }), db)
+            assert native.turn_radius_result["fly_route"]["turn_controls"] == 0
+            assert len(native.waypoints) < count
+            assert native.capture_interval.effective_front_overlap >= req.overlap_frontal
         assert "auto" not in stats
         calls.clear()
         auto = api.calculate_grid(req.model_copy(update={"rotation_deg": None}), db)

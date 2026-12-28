@@ -125,6 +125,7 @@ export type TurnStatus = 'VALID' | 'CONSTRAINED' | 'INVALID' | 'NONE';
 
 export interface TurnRadiusConfig {
   fly_continuous?: boolean;
+  fly_native?: boolean;
   mode: TurnRadiusMode;
   mission_type?: 'AREA_GRID' | 'LINEAR_CORRIDOR';
   speed_ms?: number;

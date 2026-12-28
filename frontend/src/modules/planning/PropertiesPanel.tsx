@@ -109,7 +109,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
   const selectedProject = useProjectStore((s) => s.projects.find((p) => p.id === s.selectedProjectId));
   const fetchMissions = useMissionListStore((s) => s.fetchMissions);
   const saveMission = useSaveMission();
-  const { flyTurns, setFlyTurns, home, setHome, pickingHome, setPickingHome } = useMissionStore();
+  const { nativeTurns, setNativeTurns, flyTurns, setFlyTurns, home, setHome, pickingHome, setPickingHome } = useMissionStore();
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<'plan' | 'results'>('plan');
@@ -257,10 +257,10 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
       if (continuous && pickingHome) throw new Error('Marca Home en el mapa o cancela la selección.');
       const result = await api.planning.grid(continuous ? {
         ...body,
-        turn_radius: { ...body.turn_radius!, fly_continuous: true },
+        turn_radius: { ...body.turn_radius!, fly_continuous: true, fly_native: nativeTurns },
         ...(home ? { home_latitude: home.lat, home_longitude: home.lng } : {}),
       } : body);
-      if (continuous && result.turn_radius_result?.fly_route?.profile !== 'lito-tangent-v1') {
+      if (continuous && result.turn_radius_result?.fly_route?.profile !== (nativeTurns ? 'lito-native-v1' : 'lito-tangent-v1')) {
         throw new Error('El servidor todavía no admite giros continuos. Actualiza el motor.');
       }
       setGridResult(result);
@@ -271,7 +271,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
     } finally {
       setGenerating(false);
     }
-  }, [flyTurns, home, pickingHome, droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
+  }, [nativeTurns, flyTurns, home, pickingHome, droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
 
   const handleOpenExport = useCallback(() => {
     useSidebarStore.getState().setActiveTab('export');
@@ -687,6 +687,9 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                   </label>
                   {flyTurns && <p>Rejilla simple · Tiempo · AUTO o MANUAL. Los giros salen del área de captura. Revisa el espacio exterior antes de transferir.</p>}
                   {flyTurns && <>
+                    <label><input type="checkbox" checked={nativeTurns} disabled={generating}
+                      onChange={e => setNativeTurns(e.target.checked)} /> Giros nativos sin puntos auxiliares</label>
+                    {nativeTurns && <p>Solo prueba en tierra. Se prolongan las pasadas. DJI Fly decide la curva real. Requiere Android actualizado.</p>}
                     <button type="button" disabled={generating} aria-pressed={pickingHome}
                       className="w-full rounded bg-blue-600 text-white px-2 py-2 font-semibold"
                       onClick={() => setPickingHome(!pickingHome)}>

@@ -84,6 +84,7 @@ export default function ResultsView() {
             <Metric label="Muestras del terreno" value={String(fly.sampled_points)} />
             <Metric label="Error máx. de interpolación DEM" value={fmt(fly.max_interpolation_error_m, 2, ' m')} />
           </>}
+          {fly.profile === 'lito-native-v1' && <p>Giros nativos · Solo prueba en tierra. Distancia y tiempo según segmentos rectos. Curva real pendiente de verificar.</p>}
           {fly.turn_controls != null && <Metric label="Puntos auxiliares de giro" value={String(fly.turn_controls)} />}
           <Metric label="Waypoints por KMZ DJI Fly" value={`${wpCount} / 200`} />
           {wpCount > 200 && <p className="text-xs text-amber-500">
