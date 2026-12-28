@@ -7,6 +7,12 @@ import type {
 import type { CaptureMode } from '@/modules/planning/generateRequest';
 
 interface MissionState {
+  flyTurns: boolean;
+  home: { lat: number; lng: number } | null;
+  pickingHome: boolean;
+  setPickingHome: (active: boolean) => void;
+  setHome: (home: { lat: number; lng: number } | null) => void;
+  setFlyTurns: (active: boolean) => void;
   gridResult: GridResult | null;
   generating: boolean;
   error: string | null;
@@ -161,7 +167,19 @@ function inputChanged(set: any, extra: Record<string, unknown> = {}) {
   });
 }
 
+function flySettings(result?: GridResult | null) {
+  const route = result?.turn_radius_result?.fly_route;
+  const flyTurns = route?.profile === 'lito-tangent-v1';
+  const home = flyTurns && route.home_latitude != null && route.home_longitude != null
+    ? { lat: route.home_latitude, lng: route.home_longitude } : null;
+  return { home, flyTurns, pickingHome: false };
+}
+
 export const useMissionStore = create<MissionState>((set) => ({
+  ...flySettings(),
+  setPickingHome: pickingHome => set({ pickingHome }),
+  setHome: home => inputChanged(set, { home, pickingHome: false, error: null }),
+  setFlyTurns: flyTurns => inputChanged(set, { flyTurns, pickingHome: false }),
   gridResult: null,
   generating: false,
   error: null,
@@ -183,12 +201,12 @@ export const useMissionStore = create<MissionState>((set) => ({
   resultStale: false,
   selectedWaypointIndex: null,
 
-  setDroneId: (id) => inputChanged(set, { droneId: id }),
+  setDroneId: (id) => inputChanged(set, { droneId: id, pickingHome: false }),
   setAltitude: (alt) => inputChanged(set, { altitude: alt }),
   setOverlapFrontal: (val) => inputChanged(set, { overlapFrontal: val }),
   setOverlapLateral: (val) => inputChanged(set, { overlapLateral: val }),
   setAltitudeMode: (mode) => inputChanged(set, { altitudeMode: mode }),
-  setMissionVariant: (v) => inputChanged(set, { missionVariant: v }),
+  setMissionVariant: (v) => inputChanged(set, { missionVariant: v, pickingHome: false }),
   setWidthLeft: (w) => inputChanged(set, { widthLeft: w }),
   setWidthRight: (w) => inputChanged(set, { widthRight: w }),
   setCaptureMode: (mode) => inputChanged(set, { captureMode: mode }),
@@ -203,6 +221,7 @@ export const useMissionStore = create<MissionState>((set) => ({
       return;
     }
     set({
+      ...flySettings(result),
       gridResult: result,
       ...deriveFlightState(result),
       dirty: true,
@@ -218,6 +237,7 @@ export const useMissionStore = create<MissionState>((set) => ({
     set({ dirty: false, resultStale: false }),
   clear: () =>
     set({
+      ...flySettings(),
       gridResult: null,
       generating: false,
       error: null,
@@ -242,7 +262,7 @@ export const useMissionStore = create<MissionState>((set) => ({
           : EMPTY_DERIVED
         : {};
     set({
-      ...(state.gridResult !== undefined ? { gridResult: state.gridResult } : {}),
+      ...(state.gridResult !== undefined ? { gridResult: state.gridResult, ...flySettings(state.gridResult) } : {}),
       ...(state.droneId !== undefined ? { droneId: state.droneId } : {}),
       ...(state.altitude !== undefined ? { altitude: state.altitude } : {}),
       ...(state.overlapFrontal !== undefined ? { overlapFrontal: state.overlapFrontal } : {}),

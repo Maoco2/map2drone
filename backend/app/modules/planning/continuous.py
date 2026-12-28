@@ -2,10 +2,33 @@
 
 import math
 
+from pyproj import Geod
 from shapely.geometry import LineString, Polygon, box
 
 from app.modules.planning.core.distance import calculate_path_distance
 from app.schemas.schemas import WaypointSchema
+
+
+def orient_from_home(lines, lat, lon):
+    """Choose the nearest of four legal starts without changing the sweep axis."""
+    if lat is None and lon is None:
+        return
+    if lat is None or lon is None or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+        raise ValueError("Marca el despegue aproximado (Home) en el mapa.")
+    geod = Geod(ellps="WGS84")
+    _, index, side = min(
+        (geod.inv(lon, lat, lines[i][f"{end}_lng"], lines[i][f"{end}_lat"])[2], i, end)
+        for i in (0, len(lines) - 1)
+        for end in ("entry", "exit")
+    )
+    if index:
+        lines.reverse()
+    if side == "exit":
+        for line in lines:
+            for suffix in ("x_rot", "lat", "lng"):
+                a, b = f"entry_{suffix}", f"exit_{suffix}"
+                line[a], line[b] = line[b], line[a]
+            line["heading"] = (line["heading"] + 180) % 360
 
 
 def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, boundary):
@@ -48,7 +71,9 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
             break
         nxt, turn = lines[i + 1], plan.turns[i]
         r = turn.radius_m
-        gap = nxt["y_rot"] - y
+        side = 1 if nxt["y_rot"] > y else -1
+        gap = abs(nxt["y_rot"] - y)
+        next_y = nxt["y_rot"]
         if (
             turn.status != "VALID"
             or abs(turn.turn_speed_ms - speed) > 1e-5
@@ -64,7 +89,7 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
         pad = max(4, turn.clearance_m)
         # Include protrusions between passes, not just the two endpoints.
         xmin, _, xmax, _ = polygon.bounds
-        strip = polygon.intersection(box(xmin - 1, y, xmax + 1, y + gap))
+        strip = polygon.intersection(box(xmin - 1, min(y, next_y), xmax + 1, max(y, next_y)))
         edge = strip.bounds[2 if sign == 1 else 0]
         x = edge + sign * pad
         start = len(points) - 1
@@ -80,12 +105,16 @@ def continuous_grid(req, lines, plan, speed, to_geo, provider, sample_interval, 
             for k in range(count + 1):
                 angle = (half + k / count) * math.pi / 2
                 offset = gap - r if half else r
-                add(x + sign * r * math.sin(angle), y + offset - r * math.cos(angle), h - sign * math.degrees(angle))
+                add(
+                    x + sign * r * math.sin(angle),
+                    y + side * (offset - r * math.cos(angle)),
+                    h - side * sign * math.degrees(angle),
+                )
             if not half:
                 m = max(1, math.ceil((gap - 2 * r) / step))
                 for j in range(1, m):
-                    add(x + sign * r, y + r + j * (gap - 2 * r) / m, h - sign * 90)
-        extend(x, c, y + gap, nxt["heading"])
+                    add(x + sign * r, y + side * (r + j * (gap - 2 * r) / m), h - side * sign * 90)
+        extend(x, c, next_y, nxt["heading"])
         spans.append((start, len(points)))
         turn.extension_before_m, turn.extension_after_m = abs(x - b), abs(x - c)
         turn.metadata.update(

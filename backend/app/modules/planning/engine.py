@@ -14,7 +14,7 @@ from app.core.photogrammetry.capture_interval import (
     compute_minimum_plausible_agl,
 )
 from app.models.schemas import Drone
-from app.modules.planning.continuous import continuous_grid
+from app.modules.planning.continuous import continuous_grid, orient_from_home
 from app.modules.planning.core.camera import get_camera_required
 from app.modules.planning.core.metrics import calculate_mission_metrics
 from app.modules.planning.core.photo_points import annotate_photo_points, photo_points_to_dicts
@@ -527,6 +527,7 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
         if len(segments_a) != lines_a or lines_a < 2:
             raise ValueError("Pasadas insuficientes o incompletas.")
         line_spacing_m = segments_a[1]["y_rot"] - segments_a[0]["y_rot"]
+        orient_from_home(segments_a, req.home_latitude, req.home_longitude)
     all_segments = list(segments_a)
     total_lines = lines_a
 

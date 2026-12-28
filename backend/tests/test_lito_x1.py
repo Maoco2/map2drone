@@ -140,6 +140,16 @@ def test_continuous_grid(ground, monkeypatch):
             assert t["metadata"]["outside_m"] >= t["radius_m"] + 3.99
             assert t["radius_m"] >= t["safe_radius_m"]
             assert t["metadata"]["end_index"] > t["metadata"]["start_index"] + 3
+        for lon, lat in ring[:4]:
+            rotated = api.calculate_grid(req.model_copy(update={"home_latitude": lat, "home_longitude": lon}), db)
+            ends = [pt for f in rotated.flight_lines_geojson["features"] for pt in f["geometry"]["coordinates"]]
+            nearest = min(ends, key=lambda pt: (pt[0] - lon) ** 2 + (pt[1] - lat) ** 2)
+            first = rotated.waypoints[0]
+            assert [first.longitude, first.latitude] == pytest.approx(nearest)
+            assert rotated.total_distance == pytest.approx(result.total_distance, abs=0.05)
+            for t in rotated.turn_radius_result["turns"]:
+                arc = LineString(t["geometry"]["features"][0]["geometry"]["coordinates"])
+                assert not arc.intersects(interior)
         manual = req.model_copy(update={"turn_radius": dict(req.turn_radius, mode="MANUAL", manual_radius_m=6)})
         explicit = api.calculate_grid(manual, db)
         assert explicit.turn_radius_result["radius_m"] == 6

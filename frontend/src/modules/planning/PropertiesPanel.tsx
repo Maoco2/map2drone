@@ -109,22 +109,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
   const selectedProject = useProjectStore((s) => s.projects.find((p) => p.id === s.selectedProjectId));
   const fetchMissions = useMissionListStore((s) => s.fetchMissions);
   const saveMission = useSaveMission();
-  const [flyTurns, setFlyTurns] = useState(false);
-  const [homeLat, setHomeLat] = useState('');
-  const [homeLon, setHomeLon] = useState('');
-  const activeMissionId = useMissionListStore(s => s.selectedMissionId);
-  const loadedFly = gridResult?.turn_radius_result?.fly_route;
-  useEffect(() => {
-    setFlyTurns(loadedFly?.profile === 'lito-tangent-v1');
-    setHomeLat(String(loadedFly?.home_latitude ?? ''));
-    setHomeLon(String(loadedFly?.home_longitude ?? ''));
-  }, [activeMissionId, selectedProjectId]);
-  useEffect(() => {
-    if (!loadedFly) return;
-    setFlyTurns(loadedFly.profile === 'lito-tangent-v1');
-    setHomeLat(String(loadedFly.home_latitude ?? ''));
-    setHomeLon(String(loadedFly.home_longitude ?? ''));
-  }, [loadedFly]);
+  const { flyTurns, setFlyTurns, home, setHome, pickingHome, setPickingHome } = useMissionStore();
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<'plan' | 'results'>('plan');
@@ -268,16 +253,12 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
         throw new Error('Selecciona rejilla simple, captura por tiempo y giros AUTO o MANUAL.');
       }
       const ground = continuous && altitudeMode === 'ground';
-      const lat = Number(homeLat.trim().replace(',', '.'));
-      const lon = Number(homeLon.trim().replace(',', '.'));
-      if (ground && (!homeLat.trim() || !homeLon.trim() || !Number.isFinite(lat) || !Number.isFinite(lon)
-          || Math.abs(lat) > 90 || Math.abs(lon) > 180)) {
-        throw new Error('Indica latitud y longitud del despegue real en grados decimales.');
-      }
+      if (ground && !home) throw new Error('Marca Home en el mapa para calcular las alturas sobre el terreno.');
+      if (continuous && pickingHome) throw new Error('Marca Home en el mapa o cancela la selección.');
       const result = await api.planning.grid(continuous ? {
         ...body,
         turn_radius: { ...body.turn_radius!, fly_continuous: true },
-        ...(ground ? { home_latitude: lat, home_longitude: lon } : {}),
+        ...(home ? { home_latitude: home.lat, home_longitude: home.lng } : {}),
       } : body);
       if (continuous && result.turn_radius_result?.fly_route?.profile !== 'lito-tangent-v1') {
         throw new Error('El servidor todavía no admite giros continuos. Actualiza el motor.');
@@ -290,7 +271,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
     } finally {
       setGenerating(false);
     }
-  }, [flyTurns, homeLat, homeLon, droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
+  }, [flyTurns, home, pickingHome, droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
 
   const handleOpenExport = useCallback(() => {
     useSidebarStore.getState().setActiveTab('export');
@@ -699,20 +680,21 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                 <div className="space-y-2 text-xs p-2 border rounded">
                   <label className="flex gap-2 items-center">
                     <input type="checkbox" checked={flyTurns} disabled={generating}
-                      onChange={e => { setFlyTurns(e.target.checked); setGridResult(null); }} />
+                      onChange={e => { setFlyTurns(e.target.checked); }} />
                     Giros continuos DJI Fly (experimental)
                   </label>
                   {flyTurns && <p>Rejilla simple · Tiempo · AUTO o MANUAL. Los giros salen del área de captura. Revisa el espacio exterior antes de transferir.</p>}
-                  {flyTurns && altitudeMode === 'ground' && <>
-                    <p>Despegue real (WGS84). El relieve se estima con un DEM que puede omitir obstáculos.</p>
-                    <label>Latitud
-                      <input className="w-full text-black bg-white p-1" value={homeLat} disabled={generating}
-                        onChange={e => { setHomeLat(e.target.value); setGridResult(null); }} />
-                    </label>
-                    <label>Longitud
-                      <input className="w-full text-black bg-white p-1" value={homeLon} disabled={generating}
-                        onChange={e => { setHomeLon(e.target.value); setGridResult(null); }} />
-                    </label>
+                  {flyTurns && <>
+                    <button type="button" disabled={generating} aria-pressed={pickingHome}
+                      className="w-full rounded bg-blue-600 text-white px-2 py-2 font-semibold"
+                      onClick={() => setPickingHome(!pickingHome)}>
+                      {pickingHome ? 'Cancelar selección' : home ? 'Mover Home en el mapa' : 'Marcar Home en el mapa'}
+                    </button>
+                    {pickingHome && <p>Haz clic en el mapa donde prevés despegar. Esc cancela.</p>}
+                    {home && <button type="button" disabled={generating} className="underline"
+                      onClick={() => setHome(null)}>Quitar Home</button>}
+                    <p>La primera pasada empieza por el extremo más cercano a Home.</p>
+                    {altitudeMode === 'ground' && <p>Para Suelo, marca el despegue real. Si cambia, regenera el plan. El modelo de terreno puede omitir obstáculos.</p>}
                   </>}
                 </div>
               )}

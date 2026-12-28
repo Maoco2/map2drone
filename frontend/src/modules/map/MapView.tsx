@@ -1,6 +1,7 @@
 import { useMemo, useRef, useCallback, useEffect } from 'react';
-import Map, { MapRef, NavigationControl, ScaleControl } from 'react-map-gl/maplibre';
+import Map, { MapRef, Marker, NavigationControl, ScaleControl } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { useMissionStore } from '@/modules/missions/planningStore';
 import { useMapStore } from './store';
 import { useDrawTools } from './useDrawTools';
 import DrawLayers from './DrawLayers';
@@ -13,6 +14,8 @@ import type { StyleSpecification } from 'maplibre-gl';
 import AdSlot from '@/shared/components/AdSlot';
 
 export default function MapView() {
+  const picking = useMissionStore(s => s.pickingHome);
+  const home = useMissionStore(s => s.flyTurns && s.droneId === 'dji-lito-x1' && s.missionVariant === 'grid' ? s.home : null);
   const mapRef = useRef<MapRef>(null);
   const { viewState, setViewState, setMapRef, basemap } = useMapStore();
 
@@ -76,9 +79,16 @@ export default function MapView() {
   }, [mapRef.current, setMapRef]);
 
   useEffect(() => {
+    if (picking) {
+      const cancel = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') useMissionStore.getState().setPickingHome(false);
+      };
+      document.addEventListener('keydown', cancel);
+      return () => document.removeEventListener('keydown', cancel);
+    }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+  }, [handleKeyDown, picking]);
 
   useEffect(() => {
     if (geoFetched.current) return;
@@ -98,6 +108,11 @@ export default function MapView() {
 
   const onClick = useCallback(
     (e: any) => {
+      if (useMissionStore.getState().pickingHome) {
+        const { lat, lng } = e.lngLat.wrap();
+        useMissionStore.getState().setHome({ lat, lng });
+        return;
+      }
       handleMapClick(e);
     },
     [handleMapClick],
@@ -119,7 +134,7 @@ export default function MapView() {
       if (coord && e.lngLat) {
         coord.textContent = `Lat: ${e.lngLat.lat.toFixed(6)} Lon: ${e.lngLat.lng.toFixed(6)}`;
       }
-      handleMapMouseMove(e);
+      if (!useMissionStore.getState().pickingHome) handleMapMouseMove(e);
     },
     [handleMapMouseMove],
   );
@@ -133,8 +148,9 @@ export default function MapView() {
       style={{ width: '100%', height: '100%' }}
       onClick={onClick}
       onDblClick={onDblClick}
-      onMouseDown={(e: any) => handleMouseDown(e)}
-      onMouseUp={() => handleMouseUp()}
+      cursor={picking ? "crosshair" : undefined}
+      onMouseDown={picking ? undefined : (e: any) => handleMouseDown(e)}
+      onMouseUp={picking ? undefined : () => handleMouseUp()}
       onMouseMove={onMouseMove}
       attributionControl={false}
       doubleClickZoom={false}
@@ -142,6 +158,12 @@ export default function MapView() {
       <DrawLayers />
       <MeasureInfo />
       <FlightLinesLayer />
+      {home && <Marker longitude={home.lng} latitude={home.lat} anchor="center">
+        <div title="Home aproximado" className="rounded-full border-2 border-white bg-amber-400 text-black font-bold shadow-lg w-7 h-7 grid place-items-center">H</div>
+      </Marker>}
+      {picking && <div className="absolute top-3 left-1/2 -translate-x-1/2 rounded bg-slate-900 px-3 py-2 text-white pointer-events-none text-sm">
+        Marca Home en el mapa · Esc para cancelar
+      </div>}
       <MapLegend />
       <MapHud />
       <NavigationControl position="top-right" />

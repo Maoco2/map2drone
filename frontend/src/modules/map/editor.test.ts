@@ -403,3 +403,19 @@ describe('Fase 17B — conversión rect/círculo → polígono', () => {
     expect(expandFeaturePoints(circle).length).toBe(36);
   });
 });
+
+it('restores the planned Home, invalidates a moved start and clears it on a new mission', () => {
+  const result = {
+    waypoints: [],
+    turn_radius_result: { fly_route: { profile: 'lito-tangent-v1', home_latitude: 37, home_longitude: -6 } },
+  } as unknown as NonNullable<ReturnType<typeof ms>['gridResult']>;
+  ms().hydrateMission({ gridResult: result });
+  expect(ms().home).toEqual({ lat: 37, lng: -6 });
+  ms().setPickingHome(true);
+  ms().setHome({ lat: 37.001, lng: -6 });
+  expect(ms().pickingHome).toBe(false);
+  expect(ms().resultStale).toBe(true);
+  ms().clear();
+  expect(ms().home).toBeNull();
+  expect(ms().flyTurns).toBe(false);
+});
