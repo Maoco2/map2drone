@@ -83,6 +83,7 @@ class MissionParameters(BaseModel):
     dem_resolution_m: Optional[float] = None
 
     # ── Fase 10B: normalized parameter block (values copied from engines) ──
+    corridor_info: Optional[dict] = None
     altitude_reference: str = "takeoff"
     recommended_speed_mps: Optional[float] = None
     gsd_cm: Optional[float] = None

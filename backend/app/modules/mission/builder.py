@@ -293,6 +293,7 @@ def build_universal_mission(
             width_left_m=getattr(req, "width_left", None),
             width_right_m=getattr(req, "width_right", None),
             dem_resolution_m=getattr(req, "dem_resolution_m", None),
+            corridor_info=getattr(result, "corridor_info", None),
             altitude_reference=req.altitude_mode,
             recommended_speed_mps=speed_ms,
             gsd_cm=result.gsd,

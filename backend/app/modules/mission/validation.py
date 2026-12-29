@@ -157,6 +157,10 @@ def parse_mission_blob(raw: Union[str, dict]) -> UniversalMission:
             "width_right_m": data.get("width_right"),
             "dem_resolution_m": data.get("dem_resolution_m"),
         }
+    # Existing saved corridors store Home alongside the nested UMM.
+    if (data.get("mission_type") == "linear_corridor" and isinstance(data.get("corridor_info"), dict)
+            and params_data.get("corridor_info") is None):
+        params_data = dict(params_data, corridor_info=data["corridor_info"])
     parameters = MissionParameters(**params_data)
 
     # --- metrics ------------------------------------------------------------

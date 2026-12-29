@@ -324,6 +324,18 @@ def test_lito_middle_home():
     assert abs(data["waypoints"][0]["altitude"] - 103) < .1
     assert data["waypoints"][0]["latitude"] == data["waypoints"][-1]["latitude"]
     assert data["recommended_speed_ms"] <= 5
+    assert data["umm"]["parameters"]["corridor_info"] == info
+    # Re-export a stored pre-upgrade plan without recalculating it.
+    import json
+
+    from app.api.v1.endpoints import _export_universal
+
+    del data["umm"]["parameters"]["corridor_info"]
+    data["name"] = "Test corridor"
+    data["mission_id"] = "72c6b90c-e4e8-4b3f-9f95-31094e1f9de9"
+    payload = json.loads(_export_universal("m2d", data, None).data)["payload"]
+    assert payload["parameters"]["corridor_info"]["home_elevation_m"] == 102
+    assert len(payload["waypoints"]) == len(data["waypoints"])
 
 
 def test_single_pass_home_middle_and_both_ends():
