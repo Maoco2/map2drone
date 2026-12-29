@@ -145,10 +145,19 @@ def test_continuous_grid(ground, monkeypatch):
         data = native.umm["parameters"]["turn_radius_result"]
         assert data["fly_route"]["profile"] == "lito-native-v1"
         assert data["fly_route"]["turn_controls"] == 0
-        assert len(native.waypoints) == 2 * (len(data["turns"]) + 1)
+        assert len(native.waypoints) == 4 * len(data["turns"]) + 2
+        assert data["fly_route"]["line_guards"] == 2 * len(data["turns"])
+        from pyproj import Geod
+        geod = Geod(ellps="WGS84")
         for turn in data["turns"]:
             meta = turn["metadata"]
             assert meta["end_index"] == meta["start_index"] + 1
+            for j, delta in [(meta["start_index"], -1), (meta["end_index"], 1)]:
+                a, b = native.waypoints[j], native.waypoints[j + delta]
+                assert geod.inv(a.longitude, a.latitude, b.longitude, b.latitude)[2] == pytest.approx(19, abs=0.1)
+                assert a.latitude == pytest.approx(b.latitude, abs=1e-9)
+                if ground:
+                    assert b.elevation_msnm == pytest.approx(500 + 1000 * (b.latitude - 37))
             assert meta["outside_m"] >= turn["radius_m"] + 3.99
         for wp in native.umm["waypoints"]:
             assert wp["altitude_m"] == pytest.approx(80 + wp["terrain_elevation_m"] - 499 if ground else 80)
@@ -286,3 +295,14 @@ def test_orientation_compares_rotated_edges_and_round_trip_home():
         return rank_grid(req, route)[0]
 
     assert score(-6) < score(-5.99)
+
+
+def test_native_guard_reuse():
+    from app.modules.planning.continuous import native_offsets
+
+    for length in (38, 76, 200):
+        samples = list(native_offsets(length, True, True, 19))
+        assert [x for x, anchor in samples if anchor] == sorted({0, 19, length - 19, length})
+        assert len(set(x for x, _ in samples)) == len(samples)
+    with pytest.raises(ValueError, match="19 m"):
+        list(native_offsets(39, True, True, 19))
