@@ -265,6 +265,17 @@ def test_lito_27ha_ground(rough, monkeypatch):
             assert dual.turn_radius_result["fly_route"]["cross"]["distance_m"] >= 2
             assert dual.capture_interval.effective_front_overlap >= 75
             assert all(abs(w.altitude - 80 - (w.latitude - 37) * 4000) < 0.001 for w in dual.waypoints)
+            trial = small_req.model_copy(update={"altitude": 100, "home_longitude": -6 + 130 / scale})
+            best = api.calculate_grid(trial, db)
+            original = api.calculate_grid(trial.model_copy(update={"rotation_deg": 170}), db)
+            profile = best.turn_radius_result["fly_route"]
+            link = profile["cross"]
+            assert profile["auto"]["routes_compared"] >= profile["auto"]["compared"]
+            assert link["distance_m"] < original.turn_radius_result["fly_route"]["cross"]["distance_m"]
+            assert len(best.waypoints) < len(original.waypoints)
+            assert best.line_spacing == original.line_spacing
+            assert best.capture_interval.effective_front_overlap == original.capture_interval.effective_front_overlap
+            assert all(abs(w.altitude - 100 - (w.latitude - 37) * 4000) < 0.001 for w in best.waypoints)
             native = api.calculate_grid(req.model_copy(update={
                 "rotation_deg": None, "turn_radius": dict(req.turn_radius, fly_native=True)
             }), db)
@@ -345,3 +356,17 @@ def test_native_guard_reuse():
         assert len(set(x for x, _ in samples)) == len(samples)
     with pytest.raises(ValueError, match="19 m"):
         list(native_offsets(39, True, True, 19))
+
+
+def test_cross_link_ground_profile():
+    from app.modules.planning.continuous import simplify_ground
+
+    heights = [101.42, 100.43, 99.37, 98.48, 97.61, 96.71, 96.24, 96.08, 96.16, 96.20, 96.11, 95.44, 94.61, 95.13]
+    kept, error = simplify_ground(heights, [])
+    assert kept[:2] == [0, 1] and kept[-2:] == [12, 13]
+    assert len(kept) < len(heights)
+    for a, b in zip(kept, kept[1:]):
+        for i in range(a + 1, b):
+            estimate = heights[a] + (heights[b] - heights[a]) * (i - a) / (b - a)
+            assert abs(heights[i] - estimate) <= error + 1e-8
+    assert error <= 1

@@ -3,7 +3,50 @@ import math
 
 from pyproj import Geod
 
+from app.modules.planning.continuous import orient_from_home, simplify_ground
 from app.schemas.schemas import WaypointSchema
+
+
+def orient_pair(req, first, second, strategy):
+    """Compare all legal sweep directions before sampling the promising pairs."""
+    geod = Geod(ellps="WGS84")
+
+    def point(line, side):
+        return line[side + "_lng"], line[side + "_lat"]
+
+    def directions(lines):
+        for line in (lines[0], lines[-1]):
+            for side in ("entry", "exit"):
+                route = [item.copy() for item in lines]
+                lon, lat = point(line, side)
+                orient_from_home(route, lat, lon)
+                yield route
+
+    def home_distance(pt):
+        if req.home_latitude is None:
+            return 0.0
+        return geod.inv(req.home_longitude, req.home_latitude, *pt)[2]
+
+    choices = []
+    options = list(directions(second))
+    for a in directions(first):
+        outbound = home_distance(point(a[0], "entry"))
+        for b in options:
+            link = geod.inv(*point(a[-1], "exit"), *point(b[0], "entry"))[2]
+            if link < 2:
+                continue
+            total = outbound + link + home_distance(point(b[-1], "exit"))
+            choices.append((total, link, a, b))
+    if not choices:
+        raise ValueError("No hay conexión válida entre barridos.")
+    joint = min(choices, key=lambda x: (x[0], x[1]))
+    short = min(choices, key=lambda x: (x[1], x[0]))
+    _, _, a, b = joint if strategy == "joint" else short
+    if (a == first and b == second) or (strategy == "short" and short == joint):
+        return False
+    first[:] = a
+    second[:] = b
+    return True
 
 
 def join_sweeps(req, first, second, plan, other, last, entry, step, angle):
@@ -33,8 +76,20 @@ def join_sweeps(req, first, second, plan, other, last, entry, step, angle):
         if ref != info["home_elevation_m"] or len(heights) != len(via):
             raise ValueError("Referencia DEM inconsistente entre barridos.")
         route = list(left)
+        error = 0.0
+        keep = None
+        if ground and req.rotation_deg is None and heights:
+            if any(not z or not math.isfinite(z) or not -500 < z < 9000
+                   or not 0 < req.altitude + z - ref <= 500 for z in heights):
+                raise ValueError("DEM o altura no válida en el enlace entre barridos.")
+            # Equal geodesic intervals. Retain the two neighbouring samples to constrain Fly smoothing.
+            terrain = [left[-1].elevation_msnm, *heights, right[0].elevation_msnm]
+            indices, error = simplify_ground(terrain, [])
+            keep = set(indices)
         # Continue from the last AGL waypoint by applying only the local change in terrain.
-        for (lon, lat), z in zip(via, heights):
+        for i, ((lon, lat), z) in enumerate(zip(via, heights), 1):
+            if keep is not None and i not in keep:
+                continue
             if not z or not math.isfinite(z) or not -500 < z < 9000 or not 0 < req.altitude + z - ref <= 500:
                 raise ValueError("DEM o altura no válida en el enlace entre barridos.")
             route.append(WaypointSchema(
@@ -53,14 +108,16 @@ def join_sweeps(req, first, second, plan, other, last, entry, step, angle):
         plan.geometry["features"].extend(other.geometry["features"])
         plan.warnings.extend(w for w in other.warnings if w not in plan.warnings)
         profile["cross"] = dict(second_angle_deg=round(angle % 180, 2), start_index=len(left)-1,
-                                end_index=offset, distance_m=round(distance, 2))
+                                end_index=offset, distance_m=round(distance, 2),
+                                samples=len(via), removed=len(via) - (offset - len(left)),
+                                interpolation_error_m=error)
         for key in ("sampled_points", "turn_controls", "line_guards"):
             if key in profile:
                 profile[key] += info[key]
         profile["sampled_points"] += len(via)
         if ground:
             profile["max_interpolation_error_m"] = max(
-                profile["max_interpolation_error_m"], info["max_interpolation_error_m"]
+                profile["max_interpolation_error_m"], info["max_interpolation_error_m"], error
             )
         return route, profile
 

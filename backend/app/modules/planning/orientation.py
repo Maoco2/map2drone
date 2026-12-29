@@ -53,17 +53,22 @@ def rank_grid(req, result):
 
 def choose_grid(req, polygon, prepare, provider):
     prepared = []
-    sample_count = 0
+    cross = req.grid_type == "cross"
     failures = []
     unique = {}
-    for angle in candidate_angles(polygon):
+    angles = candidate_angles(polygon)
+    strategies = ("nearest", "joint", "short") if cross else ("nearest",)
+    for strategy, angle in ((s, a) for s in strategies for a in angles):
         try:
-            candidate = prepare(angle)
+            candidate = prepare(angle, strategy)
+            if candidate is None:
+                continue
         except ValueError as exc:
             failures.append(str(exc))
             continue
-        sample_count += len(candidate.samples)
-        if sample_count > 200000:
+        if len(unique) + len(candidate.samples) > 200000 and len(set(candidate.samples).union(unique)) > 200000:
+            if strategy != "nearest":
+                continue
             raise ValueError("Demasiadas muestras para comparar en AUTO. Fija el ángulo o divide el área.")
         prepared.append(candidate)
         unique.update(dict.fromkeys(candidate.samples))
@@ -86,12 +91,20 @@ def choose_grid(req, polygon, prepare, provider):
     # Prefer one KMZ. Within 2% of the fastest eligible route, save points and vertical travel.
     eligible = [v for v in valid if v[1] <= 200] or valid
     fastest = min(v[0] for v in eligible)
+    def preference(v):
+        if cross:
+            link = v[4].turn_radius_result["fly_route"]["cross"]["distance_m"]
+            # Within the same time budget, trade one waypoint for at most one second of transit.
+            return (link / v[4].recommended_speed_ms + v[1], link, v[0], v[2], v[4].sweep_deg)
+        return (v[1], v[2], v[0], v[4].sweep_deg)
+
     seconds, _, relief, home, best = min(
         (v for v in eligible if v[0] <= fastest * 1.02),
-        key=lambda v: (v[1], v[2], v[0], v[4].sweep_deg),
+        key=preference,
     )
     best.turn_radius_result["fly_route"]["auto"] = dict(
-        compared=len(valid),
+        compared=len({v[4].sweep_deg for v in valid}),
+        **({"routes_compared": len(valid)} if cross else {}),
         home_distance_m=round(home, 1) if req.home_latitude is not None else None,
         profile_change_m=round(relief, 1),
         comparison_seconds=round(seconds, 1),

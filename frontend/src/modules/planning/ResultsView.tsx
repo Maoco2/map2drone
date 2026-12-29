@@ -88,6 +88,11 @@ export default function ResultsView() {
             <strong>Rejilla cruzada · dos barridos</strong>
             <Metric label="Orientaciones" value={`${r.sweep_deg}° / ${fly.cross.second_angle_deg}°`} />
             <Metric label={`Enlace WP ${fly.cross.start_index + 1} → ${fly.cross.end_index + 1}`} value={fmt(fly.cross.distance_m,1,' m')} />
+            {fly.auto?.routes_compared != null && <Metric label="Rutas comparadas" value={String(fly.auto.routes_compared)} />}
+            {fly.auto && fly.cross.samples != null && fly.cross.samples > 0 && <>
+              <Metric label="Puntos internos del enlace" value={`${fly.cross.end_index - fly.cross.start_index - 1} de ${fly.cross.samples}`} />
+              <Metric label="Error de interpolación del enlace" value={fmt(fly.cross.interpolation_error_m,2,' m')} />
+            </>}
             <p>Tramo naranja de transición. Comprueba su trayectoria y alturas en DJI Fly en tierra.</p>
           </div>}
           {fly.auto && <>

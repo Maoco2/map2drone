@@ -22,7 +22,7 @@ from app.modules.planning.core.photogrammetry import calc_footprint, calc_gsd
 from app.modules.planning.core.spacing import calculate_line_spacing, calculate_photo_spacing
 from app.modules.planning.core.speed import calculate_recommended_speed
 from app.modules.planning.core.survey import plan_survey
-from app.modules.planning.cross_grid import join_sweeps
+from app.modules.planning.cross_grid import join_sweeps, orient_pair
 from app.modules.planning.elevation import ElevationProvider, create_provider
 from app.modules.planning.orientation import PendingGrid, choose_grid
 from app.schemas.schemas import GridRequest, GridResponse, GSDRequest, GSDResponse, WaypointSchema
@@ -499,10 +499,10 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
     continuous = (req.turn_radius or {}).get("fly_continuous") is True
     provider = create_provider() if req.altitude_mode == "ground" else None
 
-    def prepare(angle):
+    def prepare(angle, strategy="nearest"):
         return _grid_at_angle(
             req, camera, drone, recommended_speed_ms, gsd, fw, fh, line_spacing_m, photo_spacing_m,
-            center_lat, center_lon, poly_m, angle, provider,
+            center_lat, center_lon, poly_m, angle, provider, strategy,
         )
 
     if continuous and req.rotation_deg is None:
@@ -516,8 +516,8 @@ def compute_grid(req: GridRequest, db_session) -> GridResponse:
 
 def _grid_at_angle(
     req, camera, drone, recommended_speed_ms, gsd, fw, fh, line_spacing_m, photo_spacing_m,
-    center_lat, center_lon, poly_m, sweep_deg, elevation_provider,
-) -> PendingGrid:
+    center_lat, center_lon, poly_m, sweep_deg, elevation_provider, strategy,
+) -> PendingGrid | None:
     warnings: list[str] = []
     # 3b. For cross grid, generate both angles
     angle_a = sweep_deg
@@ -563,6 +563,10 @@ def _grid_at_angle(
             if len(segments_b) != lines_b or lines_b < 2:
                 raise ValueError("Pasadas incompletas en el segundo barrido.")
             orient_from_home(segments_b, segments_a[-1]["exit_lat"], segments_a[-1]["exit_lng"])
+            if strategy != "nearest":
+                if not orient_pair(req, segments_a, segments_b, strategy):
+                    return None
+                all_segments = list(segments_a)
             spacing_b = segments_b[1]["y_rot"] - segments_b[0]["y_rot"]
             line_spacing_m = min(line_spacing_m, spacing_b)
         all_segments.extend(segments_b)

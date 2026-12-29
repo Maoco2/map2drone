@@ -702,7 +702,9 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                     {pickingHome && <p>Haz clic en el mapa donde prevés despegar. Esc cancela.</p>}
                     {home && <button type="button" disabled={generating} className="underline"
                       onClick={() => setHome(null)}>Quitar Home</button>}
-                    <p>La primera pasada empieza por el extremo más cercano a Home.</p>
+                    <p>{gridType === 'cross' && gridRotationDeg == null
+                      ? 'AUTO compara el acceso desde Home, el enlace y el regreso. El inicio puede variar.'
+                      : 'La primera pasada empieza por el extremo más cercano a Home.'}</p>
                     {altitudeMode === 'ground' && <p>Para Suelo, marca el despegue real. Si cambia, regenera el plan. El modelo de terreno puede omitir obstáculos.</p>}
                   </>}
                 </div>
