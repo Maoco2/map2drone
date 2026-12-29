@@ -161,6 +161,34 @@ def test_continuous_grid(ground, monkeypatch):
             assert meta["outside_m"] >= turn["radius_m"] + 3.99
         for wp in native.umm["waypoints"]:
             assert wp["altitude_m"] == pytest.approx(80 + wp["terrain_elevation_m"] - 499 if ground else 80)
+        for rotation in (0, None):
+            dual_req = native_req.model_copy(update={"grid_type": "cross", "rotation_deg": rotation})
+            dual = api.calculate_grid(dual_req, db)
+            turns = dual.umm["parameters"]["turn_radius_result"]
+            profile = turns["fly_route"]
+            link = profile["cross"]
+            assert (link["second_angle_deg"] - dual.sweep_deg) % 180 == pytest.approx(90, abs=0.1)
+            assert turns["turn_count"] == dual.num_lines - 2
+            assert profile["line_guards"] == 2 * turns["turn_count"]
+            assert len(dual.flight_lines_geojson["features"]) == dual.num_lines
+            assert link["end_index"] > link["start_index"]
+            start = dual.waypoints[link["start_index"]]
+            end = dual.waypoints[link["end_index"]]
+            assert link["distance_m"] == pytest.approx(
+                geod.inv(start.longitude, start.latitude, end.longitude, end.latitude)[2], abs=0.01
+            )
+            if ground:
+                assert end.altitude - start.altitude == pytest.approx(end.elevation_msnm - start.elevation_msnm)
+            assert dual.total_distance > result.total_distance
+            assert dual.photo_count > result.photo_count
+            assert dual.capture_interval.effective_front_overlap >= 75
+            for wp in dual.waypoints:
+                if ground:
+                    assert wp.altitude == pytest.approx(80 + wp.elevation_msnm - 499)
+            for turn in turns["turns"]:
+                j = turn["metadata"]["start_index"]
+                assert j + 1 == turn["metadata"]["end_index"] < len(dual.waypoints) - 1
+                assert j < link["start_index"] or j > link["end_index"]
         if ground:
             sample = provider.get_elevations
             provider.get_elevations = lambda pts: sample(pts)[:-1] + [600]
@@ -226,6 +254,17 @@ def test_lito_27ha_ground(rough, monkeypatch):
         stats = tr["fly_route"]
         count = len(result.waypoints)
         if not rough:
+            small = [[-6 + x * 171 / scale, 37 + y * 143.45 / 111320]
+                     for x, y in [(-1,-1), (1,-1), (1,1), (-1,1), (-1,-1)]]
+            small_req = req.model_copy(update={
+                "polygon": dict(type="Polygon", coordinates=[small]), "grid_type": "cross",
+                "altitude": 80, "rotation_deg": None, "turn_radius": dict(req.turn_radius, fly_native=True)
+            })
+            dual = api.calculate_grid(small_req, db)
+            assert len(dual.waypoints) <= 200
+            assert dual.turn_radius_result["fly_route"]["cross"]["distance_m"] >= 2
+            assert dual.capture_interval.effective_front_overlap >= 75
+            assert all(abs(w.altitude - 80 - (w.latitude - 37) * 4000) < 0.001 for w in dual.waypoints)
             native = api.calculate_grid(req.model_copy(update={
                 "rotation_deg": None, "turn_radius": dict(req.turn_radius, fly_native=True)
             }), db)

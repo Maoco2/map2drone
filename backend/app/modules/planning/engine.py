@@ -22,6 +22,7 @@ from app.modules.planning.core.photogrammetry import calc_footprint, calc_gsd
 from app.modules.planning.core.spacing import calculate_line_spacing, calculate_photo_spacing
 from app.modules.planning.core.speed import calculate_recommended_speed
 from app.modules.planning.core.survey import plan_survey
+from app.modules.planning.cross_grid import join_sweeps
 from app.modules.planning.elevation import ElevationProvider, create_provider
 from app.modules.planning.orientation import PendingGrid, choose_grid
 from app.schemas.schemas import GridRequest, GridResponse, GSDRequest, GSDResponse, WaypointSchema
@@ -524,9 +525,10 @@ def _grid_at_angle(
 
     continuous = (req.turn_radius or {}).get("fly_continuous") is True
     if continuous and (req.drone_id != "dji-lito-x1" or req.camera_id != "cam-lito-x1-12mp"
-                       or angle_b is not None or req.turn_radius.get("mode") not in ("AUTO", "MANUAL")
+                       or req.grid_type not in ("simple", "cross")
+                       or req.turn_radius.get("mode") not in ("AUTO", "MANUAL")
                        or req.altitude_mode not in ("takeoff", "ground") or req.capture_mode != "TIME"):
-        raise ValueError("Usa Lito X1, rejilla simple, captura por tiempo y giros AUTO o MANUAL.")
+        raise ValueError("Usa Lito X1, captura por tiempo y giros AUTO o MANUAL.")
     segments_a, lines_a = _compute_line_segments(
         poly_m,
         angle_a,
@@ -536,6 +538,7 @@ def _grid_at_angle(
         center_lon,
         strict_spacing=continuous,
     )
+    target_spacing = line_spacing_m
     if continuous:
         if len(req.polygon.get("coordinates", [])) != 1:
             raise ValueError("Usa un polígono simple sin huecos para los giros exteriores.")
@@ -550,11 +553,18 @@ def _grid_at_angle(
         segments_b, lines_b = _compute_line_segments(
             poly_m,
             angle_b,
-            line_spacing_m,
+            target_spacing,
             photo_spacing_m,
             center_lat,
             center_lon,
+            strict_spacing=continuous,
         )
+        if continuous:
+            if len(segments_b) != lines_b or lines_b < 2:
+                raise ValueError("Pasadas incompletas en el segundo barrido.")
+            orient_from_home(segments_b, segments_a[-1]["exit_lat"], segments_a[-1]["exit_lng"])
+            spacing_b = segments_b[1]["y_rot"] - segments_b[0]["y_rot"]
+            line_spacing_m = min(line_spacing_m, spacing_b)
         all_segments.extend(segments_b)
         total_lines += lines_b
 
@@ -653,9 +663,11 @@ def _grid_at_angle(
     gsd_ci = calc_gsd(ci_agl, camera.focal_length_mm, camera.pixel_size_um)
     _, fh_ci = calc_footprint(gsd_ci, camera.image_width_px, camera.image_height_px)
 
+    cross = continuous and angle_b is not None
     survey = plan_survey(
         req=req, camera=camera, speed=recommended_speed_ms, footprint=fh_ci,
-        line_spacing=line_spacing_m, waypoints=waypoints, mission_type="AREA_GRID",
+        line_spacing=line_spacing_m, waypoints=waypoints[:2 * lines_a] if cross else waypoints,
+        mission_type="AREA_GRID",
         lengths=(s["seg_len"] for s in all_segments), photo_spacing=photo_spacing_m,
         photo_count=photo_count, waypoint_mode=wp_mode,
     )
@@ -680,6 +692,29 @@ def _grid_at_angle(
             req, segments_a, turn_plan, survey.speed, to_geo, dem_sample_interval,
             _rotate_points(poly_m, -angle_a),
         )
+
+        if cross:
+            second = plan_survey(
+                req=req, camera=camera, speed=survey.speed, footprint=fh_ci,
+                line_spacing=line_spacing_m, waypoints=waypoints[2 * lines_a:], mission_type="AREA_GRID",
+                lengths=(s["seg_len"] for s in segments_b), photo_spacing=photo_spacing_m,
+                photo_count=0, waypoint_mode=wp_mode,
+            )
+            if second.speed != survey.speed or abs(second.photo_spacing - photo_spacing_m) > 1e-6:
+                raise ValueError("Los barridos requieren velocidades o intervalos diferentes.")
+
+            def to_geo_b(x, y):
+                return _meters_to_lnglat(_rotate_points([[x, y]], angle_b), center_lat, center_lon)[0]
+
+            other = prepare_path(
+                req, segments_b, second.turns, survey.speed, to_geo_b, dem_sample_interval,
+                _rotate_points(poly_m, -angle_b),
+            )
+            locations, finish_path = join_sweeps(
+                req, (locations, finish_path), other, turn_plan, second.turns,
+                segments_a[-1], segments_b[0], dem_sample_interval, angle_b,
+            )
+            warnings.append("Rejilla cruzada experimental. Verifica en tierra el enlace entre barridos en DJI Fly.")
 
     def finish(samples):
         route, profile = finish_path(samples) if finish_path else (waypoints, None)

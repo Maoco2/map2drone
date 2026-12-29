@@ -18,3 +18,11 @@ test('Solo las capturas activas tienen huella', () => {
   })) } as unknown as GridResult;
   expect(photoFrames(plan).features).toHaveLength(1);
 });
+
+test('El enlace cruzado incluye las alturas intermedias como posiciones sin cambiar el plan', () => {
+  const plan = { waypoints: [1,2,3,4,5].map(latitude=>({latitude,longitude:-76})),
+    turn_radius_result: {fly_route:{cross:{start_index:1,end_index:3}}} } as unknown as GridResult;
+  expect(guideLines(plan).features[0].geometry).toEqual({
+    type:'LineString',coordinates:[[-76,2],[-76,3],[-76,4]]
+  });
+});

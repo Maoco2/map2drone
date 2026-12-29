@@ -327,9 +327,11 @@ export default function FlightLinesLayer() {
         {layers.photos && <Layer {...photoTriggerLayer} />}
       </Source>
       <Source id="mission-guides" type="geojson" data={guides}>
+        {layers.lines && <Layer id="grid-transition" type="line" filter={['==',['get','kind'],'transition']}
+          paint={{'line-color':'#ff9100','line-width':4}} />}
         {layers.estimate && <Layer id="guide-curve" type="line" filter={['==',['get','kind'],'estimate']}
           paint={{'line-color':'#d946ef','line-width':3}} />}
-        {layers.approach && <Layer id="guide-home" type="line" filter={['!=',['get','kind'],'estimate']}
+        {layers.approach && <Layer id="guide-home" type="line" filter={['match',['get','kind'],['out','back'],true,false]}
           paint={{'line-color':['case',['==',['get','kind'],'out'],'#168aff','#ff9010'],'line-dasharray':[3,3],'line-width':2}} />}
       </Source>
       {waypointFeatures.map((f, i) => (selectedWpIndex === i || (guards.has(i) ? layers.controls : layers.points)) && (

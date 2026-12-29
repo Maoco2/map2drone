@@ -169,6 +169,7 @@ export interface TurnRadiusPlanResult {
     max_interpolation_error_m?: number | null;
     turn_controls?: number;
     home_elevation_m?: number | null;
+    cross?: { second_angle_deg: number; start_index: number; end_index: number; distance_m: number };
     guard_distance_m?: number;
     line_guards?: number;
     profile: string;

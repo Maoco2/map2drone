@@ -21,6 +21,10 @@ export function guideLines(r?: GridResult | null): GeoJSON.FeatureCollection {
     line('out', [home, pts[0]]);
     line('back', [pts[pts.length - 1], home]);
   }
+  if (route.cross) {
+    const {start_index, end_index} = route.cross;
+    line('transition', pts.slice(start_index, end_index + 1));
+  }
   if (route.guard_distance_m) for (const t of r?.turn_radius_result?.turns ?? []) {
     const i = Number(t.metadata.start_index);
     const j = Number(t.metadata.end_index);

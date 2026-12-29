@@ -47,6 +47,7 @@ export default function ResultsView() {
   // Fase 17E §8 — unified engine notices (Spanish first, technical secondary).
   const toNotices = (raw: string[]): EngineNotice[] =>
     raw.map((w) => {
+      if (w.startsWith('Rejilla cruzada experimental')) return { level: 'warning', message: w };
       const translated = translateEngineWarning(w);
       return translated
         ? { level: 'warning' as const, message: translated, technical: w }
@@ -83,6 +84,12 @@ export default function ResultsView() {
         <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Resumen del vuelo</h4>
         <Metric label="Waypoints" value={String(r.waypoints?.length ?? 0)} />
         {fly && <>
+          {fly.cross && <div className="rounded p-2 space-y-1 text-xs border border-amber-500">
+            <strong>Rejilla cruzada · dos barridos</strong>
+            <Metric label="Orientaciones" value={`${r.sweep_deg}° / ${fly.cross.second_angle_deg}°`} />
+            <Metric label={`Enlace WP ${fly.cross.start_index + 1} → ${fly.cross.end_index + 1}`} value={fmt(fly.cross.distance_m,1,' m')} />
+            <p>Tramo naranja de transición. Comprueba su trayectoria y alturas en DJI Fly en tierra.</p>
+          </div>}
           {fly.auto && <>
             <Metric label="Orientaciones válidas" value={String(fly.auto.compared)} />
             {fly.auto.home_distance_m != null && (

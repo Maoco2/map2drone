@@ -249,8 +249,8 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
         turnRadius: turnRadiusConfig ?? undefined,
       });
       const continuous = flyTurns && droneId === 'dji-lito-x1';
-      if (continuous && (!body.turn_radius || body.turn_radius.mode === 'NONE' || gridType !== 'simple' || captureMode !== 'TIME')) {
-        throw new Error('Selecciona rejilla simple, captura por tiempo y giros AUTO o MANUAL.');
+      if (continuous && (!body.turn_radius || body.turn_radius.mode === 'NONE' || captureMode !== 'TIME')) {
+        throw new Error('Selecciona captura por tiempo y giros AUTO o MANUAL.');
       }
       const ground = continuous && altitudeMode === 'ground';
       if (ground && !home) throw new Error('Marca Home en el mapa para calcular las alturas sobre el terreno.');
@@ -260,6 +260,9 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
         turn_radius: { ...body.turn_radius!, fly_continuous: true, fly_native: nativeTurns },
         ...(home ? { home_latitude: home.lat, home_longitude: home.lng } : {}),
       } : body);
+      if (continuous && gridType === 'cross' && !result.turn_radius_result?.fly_route?.cross) {
+        throw new Error('Falta el enlace entre los barridos. Actualiza el servidor antes de guardar.');
+      }
       if (continuous && result.turn_radius_result?.fly_route?.profile !== (nativeTurns ? 'lito-native-v1' : 'lito-tangent-v1')) {
         throw new Error('El servidor todavía no admite giros continuos. Actualiza el motor.');
       }
@@ -685,7 +688,8 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                       onChange={e => { setFlyTurns(e.target.checked); }} />
                     Giros continuos DJI Fly (experimental)
                   </label>
-                  {flyTurns && <p>Rejilla simple · Tiempo · AUTO o MANUAL. Los giros salen del área de captura. Revisa el espacio exterior antes de transferir.</p>}
+                  {flyTurns && gridType === 'cross' && <p className="text-amber-500">Dos barridos a 90° con un solo Home. Revisa el enlace naranja en tierra antes de usar la misión.</p>}
+                  {flyTurns && <p>Rejilla simple o cruzada · Tiempo · AUTO o MANUAL. Los giros salen del área de captura. Revisa el espacio exterior antes de transferir.</p>}
                   {flyTurns && <>
                     <label><input type="checkbox" checked={nativeTurns} disabled={generating}
                       onChange={e => setNativeTurns(e.target.checked)} /> Giros nativos · sin puntos sobre el arco</label>
