@@ -266,11 +266,16 @@ def test_lito_27ha_ground(rough, monkeypatch):
             assert dual.capture_interval.effective_front_overlap >= 75
             assert all(abs(w.altitude - 80 - (w.latitude - 37) * 4000) < 0.001 for w in dual.waypoints)
             trial = small_req.model_copy(update={"altitude": 100, "home_longitude": -6 + 130 / scale})
+            for angle in (0, 90):
+                fixed = api.calculate_grid(trial.model_copy(update={"rotation_deg": angle}), db)
+                assert fixed.line_spacing > 0
+                assert fixed.turn_radius_result["fly_route"]["cross"]["distance_m"] < 25
             best = api.calculate_grid(trial, db)
             original = api.calculate_grid(trial.model_copy(update={"rotation_deg": 170}), db)
             profile = best.turn_radius_result["fly_route"]
             link = profile["cross"]
             assert profile["auto"]["routes_compared"] >= profile["auto"]["compared"]
+            assert link["distance_m"] < 25
             assert link["distance_m"] < original.turn_radius_result["fly_route"]["cross"]["distance_m"]
             assert len(best.waypoints) < len(original.waypoints)
             assert best.line_spacing == original.line_spacing

@@ -567,7 +567,7 @@ def _grid_at_angle(
                 if not orient_pair(req, segments_a, segments_b, strategy):
                     return None
                 all_segments = list(segments_a)
-            spacing_b = segments_b[1]["y_rot"] - segments_b[0]["y_rot"]
+            spacing_b = abs(segments_b[1]["y_rot"] - segments_b[0]["y_rot"])
             line_spacing_m = min(line_spacing_m, spacing_b)
         all_segments.extend(segments_b)
         total_lines += lines_b

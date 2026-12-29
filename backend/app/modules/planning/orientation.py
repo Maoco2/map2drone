@@ -95,7 +95,7 @@ def choose_grid(req, polygon, prepare, provider):
         if cross:
             link = v[4].turn_radius_result["fly_route"]["cross"]["distance_m"]
             # Within the same time budget, trade one waypoint for at most one second of transit.
-            return (link / v[4].recommended_speed_ms + v[1], link, v[0], v[2], v[4].sweep_deg)
+            return (v[0] + link / v[4].recommended_speed_ms + v[1], link, v[0], v[2], v[4].sweep_deg)
         return (v[1], v[2], v[0], v[4].sweep_deg)
 
     seconds, _, relief, home, best = min(
