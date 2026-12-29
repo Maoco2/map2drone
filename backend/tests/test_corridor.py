@@ -366,3 +366,50 @@ def test_empty_dem_retries_without_moving_home():
     )
     assert heights == [102, 103, 104] and reference == 100
     assert [p.altitude for p in points] == [102, 104]
+
+
+def test_b2_interior_controls_preserve_ground_and_overlap():
+    import math
+
+    from app.modules.corridor.engine import _corner_anchors
+
+    _ensure_db()
+    body = _req(centerline={"type": "LineString", "coordinates": [
+        [-76.514, 3.485], [-76.514, 3.491], [-76.505, 3.491], [-76.505, 3.484]]},
+        drone_id="dji-lito-x1", camera_id=None, width_left=25, width_right=25, overlap_lateral=75,
+        altitude_mode="ground", home_latitude=3.491, home_longitude=-76.51,
+        capture_mode="TIME", turn_radius={"mode": "AUTO"}, exterior_turns=True)
+
+    class Terrain:
+        def get_elevations(self, points):
+            return [950 + 3*math.sin(lat*2200) + 2*math.cos(lon*1200) for lat, lon in points]
+
+    def calculate():
+        with patch("app.modules.corridor.engine.create_provider", return_value=Terrain()):
+            response = client.post("/api/v1/planning/corridor", json=body)
+            assert response.status_code == 200, response.text
+            return response.json()
+
+    with patch("app.modules.corridor.engine._corner_anchors", side_effect=lambda **kw: (set(kw["keep"]), set(), 0)):
+        original = calculate()
+    updated = calculate()
+    info = updated["corridor_info"]
+    assert info["interior_corners"] == 4
+    assert info["controls_added"] + info["controls_reused"] == 8
+    assert info["error"] <= 1
+    assert info["controls_added"] > 0
+    for key in ("line_spacing", "photo_spacing", "photo_count", "recommended_speed_ms", "capture_interval"):
+        assert original[key] == updated[key]
+    points = iter(updated["waypoints"])
+    for point in original["waypoints"]:
+        assert any(all(p[k] == point[k] for k in ("latitude", "longitude", "altitude")) for p in points)
+    for wp in updated["waypoints"]:
+        assert abs(wp["altitude"] - 100 - wp["elevation_msnm"] + info["home_elevation_m"]) < 1e-6
+    assert updated["umm"]["parameters"]["corridor_info"] == info
+
+    # A Ground break on both sides needs no extra waypoint.
+    samples = [(0, 0, h) for h in (0, 0, 0, 90, 90, 90, 90)]
+    keep = [0, 2, 3, 4, 6]
+    pinned, guards, count = _corner_anchors(samples, [(3, 3)], [10, 10], keep, 5, 7)
+    assert pinned == set(keep) and guards == {2, 4} and count == 1
+    assert not _corner_anchors([(0, 0, 0)]*7, [(3, 3)], [10, 10], keep, 5, 7)[1]

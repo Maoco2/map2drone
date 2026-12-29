@@ -273,6 +273,39 @@ def _vertex_waypoints(
     return wps
 
 
+def _corner_anchors(samples, spans, steps, keep, speed, radius):
+    """Pin measured DEM samples on the two legs of significant interior bends."""
+    pinned = set(keep)
+    guards = set()
+    corners = 0
+    start = 0
+    for i, (end, following) in enumerate(spans):
+        # A gap between spans is a change of pass, already guarded by _extend_passes.
+        if end == following:
+            angle = abs((samples[end][2] - samples[end-1][2] + 180) % 360 - 180)
+            if angle >= 25:
+                corners += 1
+                # Tangent length plus two seconds of straight travel, bounded for B2 trials.
+                tangent = radius * math.tan(math.radians(min(angle, 150)) / 2)
+                target = min(35.0, max(12.0, tangent + 2 * speed))
+                next_end = spans[i+1][0] if i+1 < len(spans) else len(samples)-1
+                for edge, step in ((start, steps[i]), (next_end, steps[i+1])):
+                    direction = 1 if edge > end else -1
+                    count = min(abs(edge-end), max(1, round(target / step)))
+                    # Stop at the nearest existing control; never jump over a Ground break.
+                    index = end + direction * count
+                    for k in range(1, count+1):
+                        candidate = end + direction*k
+                        if candidate in pinned:
+                            index = candidate
+                            break
+                    if index != edge:
+                        pinned.add(index)
+                        guards.add(index)
+        start = following
+    return pinned, guards, corners
+
+
 def _terrain_waypoints(
     segments: list[LineString],
     altitude: float,
@@ -281,7 +314,7 @@ def _terrain_waypoints(
     sample_interval_m: float,
     elevation_threshold: float,
     warnings: Optional[list[str]] = None,
-    home=None, exterior=False, stats=None,
+    home=None, exterior=False, stats=None, profile=None,
 ) -> tuple[list[WaypointSchema], float, list[float]]:
     """Ground mode: vertex waypoints at DEM break points + flight-line vertices.
 
@@ -294,8 +327,7 @@ def _terrain_waypoints(
 
     samples: list[tuple[float, float, float]] = []
     sample_pts: list[tuple[float, float]] = []
-
-
+    steps = []
     spans = []
     for idx, seg in enumerate(segments):
         vertices = list(seg.coords) if exterior else _path_vertices(seg)
@@ -307,6 +339,7 @@ def _terrain_waypoints(
                 spans.append((len(samples), len(samples)))
             hdg = _polyline_local_heading(a, b)
             n = max(1, math.ceil(math.dist(a, b) / sample_interval_m))
+            steps.append(math.dist(a, b) / n)
             for j in range(n):
                 lon, lat = inverse.transform(*(x + (y-x)*j/n for x,y in zip(a,b)))
                 samples.append((lat, lon, hdg))
@@ -346,13 +379,19 @@ def _terrain_waypoints(
     keep, error = simplify_ground(elevations, spans, tolerance=min(1.0, elevation_threshold), native=True)
     if stats is not None:
         stats.update(samples=len(samples), error=error)
+    if profile is not None:
+        profile.update(samples=samples, spans=spans, steps=steps, keep=keep)
+    return _ground_points(samples, keep, altitude, ref_ground, elevations), ref_ground, elevations
+
+
+def _ground_points(samples, keep, altitude, ref_ground, elevations):
     wps = []
     for i in keep:
         lat, lng, hdg = samples[i]
         elev = elevations[i]
         wps.append(WaypointSchema(latitude=lat, longitude=lng, altitude=altitude + elev - ref_ground,
                                   heading=hdg, action_type=-1, elevation_msnm=elev, agl=altitude))
-    return wps, ref_ground, elevations
+    return wps
 
 
 # ---------------------------------------------------------------------------
@@ -466,6 +505,7 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
             warnings.append(f"Inicio interior: se repiten {repeated:.1f} m para cubrir ambos extremos.")
     capture_lengths = [seg.length for seg in segments]
     stats = {}
+    profile = {}
     exterior = req.exterior_turns and num_lines > 1
     if exterior:
         if (req.drone_id != "dji-lito-x1" or (req.turn_radius or {}).get("mode") != "AUTO"
@@ -495,7 +535,7 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
             elevation_provider,
             dem_sample_interval,
             dem_elevation_threshold,
-            warnings, home, exterior, stats,
+            warnings, home, exterior, stats, profile if exterior else None,
         )
         photo_count = sum(max(1, int(s.length / photo_spacing_m)) for s in segments)
 
@@ -523,12 +563,36 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
     gsd_ci = calc_gsd(ci_agl, camera.focal_length_mm, camera.pixel_size_um)
     _, fh_ci = calc_footprint(gsd_ci, camera.image_width_px, camera.image_height_px)
 
-    survey = plan_survey(
-        req=req, camera=camera, speed=recommended_speed_ms, footprint=fh_ci,
-        line_spacing=line_spacing_m, waypoints=waypoints, mission_type="LINEAR_CORRIDOR",
-        lengths=capture_lengths, photo_spacing=photo_spacing_m,
-        photo_count=photo_count, waypoint_mode=wp_mode,
-    )
+    def resolve(points):
+        return plan_survey(
+            req=req, camera=camera, speed=recommended_speed_ms, footprint=fh_ci,
+            line_spacing=line_spacing_m, waypoints=points, mission_type="LINEAR_CORRIDOR",
+            lengths=capture_lengths, photo_spacing=photo_spacing_m,
+            photo_count=photo_count, waypoint_mode=wp_mode,
+        )
+
+    survey = resolve(waypoints)
+    if profile and survey.turns and survey.turns.status == "VALID":
+        pinned, guards, corners = _corner_anchors(**profile, speed=survey.speed, radius=survey.turns.radius_m)
+        added = len(pinned) - len(waypoints)
+        if added:
+            # Every original vertex and DEM breakpoint stays fixed. Split at new guards
+            # and recheck all raw samples, including those between retained waypoints.
+            # Use original passage boundaries and subdivide only within uniform legs.
+            boundaries = dict(profile["spans"])
+            spans = [(i, boundaries.get(i, i)) for i in sorted(pinned)[:-1]]
+            keep, error = simplify_ground(terrain_elevations, spans, tolerance=1.0, native=True)
+            waypoints = _ground_points(profile["samples"], keep, req.altitude, ref_ground, terrain_elevations)
+            stats.update(error=error)
+            revised = resolve(waypoints)
+            if (revised.speed != survey.speed or revised.photo_spacing != survey.photo_spacing
+                    or not revised.turns or revised.turns.turn_count != survey.turns.turn_count):
+                raise ValueError("Los controles del corredor alteran la captura o los giros. Revisa el eje.")
+            survey = revised
+        stats.update(interior_corners=corners, controls_added=added, controls_reused=len(guards)-added,
+                     terrain_added=len(waypoints)-len(profile["keep"]))
+        if len(waypoints) > 200:
+            warnings.append("El corredor supera los 200 puntos de B2. Divide la misión sin quitar controles Ground.")
     recommended_speed_ms = survey.speed
     ci = survey.capture
     turn_plan = survey.turns

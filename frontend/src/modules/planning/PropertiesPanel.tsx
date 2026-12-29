@@ -715,7 +715,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                     <label className="flex gap-2 items-center">
                       <input type="checkbox" checked={corridorExterior} disabled={generating}
                         onChange={e => setCorridorExterior(e.target.checked)} />
-                      Prolongar extremos para giros exteriores · AUTO y Tiempo · Solo prueba web
+                      Prolongar extremos · AUTO y Tiempo · Controles interiores en Suelo para B2
                     </label>
                   )}
                   {missionVariant === 'grid' && <>

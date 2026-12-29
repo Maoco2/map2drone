@@ -229,6 +229,7 @@ export interface GridResult {
   num_lines?: number;
   waypoint_mode?: 'photo' | 'vertex' | 'terrain';
   corridor_info?: {
+    interior_corners?: number; controls_added?: number; controls_reused?: number; terrain_added?: number;
     interior_start: boolean; repeated_m: number; access_m?: number | null;
     exterior: boolean; transitions: number; lateral_overlap?: number | null;
     home_latitude?: number | null; home_longitude?: number | null;

@@ -196,7 +196,13 @@ export default function ResultsView() {
             <Metric label="Cambios de pasada" value={String(r.corridor_info.transitions)} />
             {r.corridor_info.lateral_overlap != null && <Metric label="Traslape lateral nominal" value={fmt(r.corridor_info.lateral_overlap, 1, ' %')} />}
             {r.corridor_info.error != null && <Metric label="Error de interpolación DEM" value={fmt(r.corridor_info.error, 2, ' m')} />}
-            {r.corridor_info.exterior && <p>Extremos prolongados · Solo vista web. Revisa el espacio exterior. B2 pendiente.</p>}
+            {r.corridor_info.interior_corners != null && <>
+              <Metric label="Curvas interiores" value={String(r.corridor_info.interior_corners)} />
+              <Metric label="Controles reutilizados" value={String(r.corridor_info.controls_reused)} />
+              <Metric label="Controles nuevos" value={String(r.corridor_info.controls_added)} />
+              <Metric label="Refuerzos de altura" value={String(r.corridor_info.terrain_added)} />
+            </>}
+            {r.corridor_info.exterior && <p>Extremos prolongados. Revisa las curvas en DJI Fly con B2. Solo prueba en tierra.</p>}
           </>}
           <Metric label="Longitud" value={fmt(r.corridor_length_m, 1, ' m')} />
           <Metric label="Área" value={fmt(r.corridor_area_m2, 0, ' m²')} />
