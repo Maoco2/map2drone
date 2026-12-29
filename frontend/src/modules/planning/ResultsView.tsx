@@ -1,3 +1,4 @@
+import GroundProfile from './GroundProfile';
 import { useMissionStore } from '@/modules/missions/planningStore';
 import type { GridResult } from '@/shared/types/project';
 import {
@@ -52,7 +53,7 @@ export default function ResultsView() {
         : { level: 'warning' as const, message: 'Aviso del motor de planificación.', technical: w };
     });
   const trNotices = toNotices(trWarnings);
-  const warningNotices = toNotices(warnings);
+  const warningNotices = toNotices(warnings.filter(w=>!w.startsWith('Giros exteriores')));
 
   return (
     <div className="space-y-3 p-2 overflow-y-auto" data-testid="results-view">
@@ -67,6 +68,17 @@ export default function ResultsView() {
         </div>
       )}
 
+      {!resultStale && <div className="grid grid-cols-2 gap-2">
+        {[
+          ['Distancia', fmt(r.total_distance,0,' m')],
+          ['Tiempo en ruta', r.estimated_time_sec == null ? '—' : Math.floor(Math.round(r.estimated_time_sec)/60)+' min '+Math.round(r.estimated_time_sec)%60+' s'],
+          ['Velocidad recomendada', fmt(r.recommended_speed_ms,1,' m/s')],
+          ['Fotos estimadas', String(r.photo_count ?? '—')],
+        ].map(([label,value])=><div key={label} className="rounded-lg px-2 py-2" style={{background:'rgba(79,140,255,.12)'}}>
+          <div className="text-[11px] opacity-80">{label}</div><strong className="text-sm tabular-nums">{value}</strong>
+        </div>)}
+      </div>}
+      {!resultStale && fly && <GroundProfile result={r}/>}
       <section className="space-y-1">
         <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Resumen del vuelo</h4>
         <Metric label="Waypoints" value={String(r.waypoints?.length ?? 0)} />
@@ -87,25 +99,28 @@ export default function ResultsView() {
           {fly.profile === 'lito-native-v1' && <p>Giros nativos · Solo prueba en tierra. Distancia y tiempo según segmentos rectos. Curva real pendiente de verificar.</p>}
           {fly.guard_distance_m != null && <Metric label="Controles en las pasadas" value={`${fly.line_guards} a ${fly.guard_distance_m} m`} />}
           {fly.turn_controls != null && <Metric label="Puntos auxiliares de giro" value={String(fly.turn_controls)} />}
+          <p className="text-[11px] opacity-80">Tiempo solo en ruta. No incluye reserva, aproximación ni regreso.</p>
           <Metric label="Waypoints por KMZ DJI Fly" value={`${wpCount} / 200`} />
           {wpCount > 200 && <p className="text-xs text-amber-500">
             Puedes guardar el plan completo. Para DJI Fly divide el área en misiones de hasta 200 puntos.
           </p>}
         </>}
+        {resultStale && <>
         <Metric label="Distancia total" value={fmt(r.total_distance, 0, ' m')} />
         <Metric
-          label="Duración estimada"
+          label="Tiempo de ruta estimado"
           value={formatOrDash(r.estimated_time_sec, (v) => {
-            const min = Math.floor(Number(v) / 60);
-            const sec = Math.round(Number(v) % 60);
+            const min = Math.floor(Math.round(Number(v)) / 60);
+            const sec = Math.round(Number(v)) % 60;
             return `${min}m ${sec}s`;
           })}
         />
+        </>}
         <Metric label="Baterías" value={String(r.battery_count ?? '—')} />
-        <Metric
+        {resultStale && <Metric
           label="Velocidad recomendada"
           value={fmt(resultStale ? null : r.recommended_speed_ms, Number.isInteger(r.recommended_speed_ms) ? 0 : 2, ' m/s')}
-        />
+        />}
         {!resultStale && droneId === 'dji-lito-x1' && !Number.isInteger(r.recommended_speed_ms) && (
           <p className="text-xs" style={{ color: '#ffb74d' }}>
             Plan anterior con velocidad decimal. Vuelve a generar para recalcular la misión con velocidad entera.
@@ -178,7 +193,7 @@ export default function ResultsView() {
 
       {warnings.filter(w => w.startsWith('Giros exteriores')).map(w =>
         <p key={w} className="text-xs text-amber-500">{w}</p>)}
-      {warnings.length > 0 && (
+      {warningNotices.length > 0 && (
         <section className="space-y-1">
           <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Avisos</h4>
           <EngineNoticeList notices={warningNotices} />

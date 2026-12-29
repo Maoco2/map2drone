@@ -688,12 +688,12 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                   {flyTurns && <p>Rejilla simple · Tiempo · AUTO o MANUAL. Los giros salen del área de captura. Revisa el espacio exterior antes de transferir.</p>}
                   {flyTurns && <>
                     <label><input type="checkbox" checked={nativeTurns} disabled={generating}
-                      onChange={e => setNativeTurns(e.target.checked)} /> Giros nativos sin puntos auxiliares</label>
-                    {nativeTurns && <p>Solo prueba en tierra. Se prolongan las pasadas. DJI Fly decide la curva real. Requiere Android actualizado.</p>}
+                      onChange={e => setNativeTurns(e.target.checked)} /> Giros nativos · sin puntos sobre el arco</label>
+                    {nativeTurns && <p>Prueba en tierra · Variante A en Android. DJI Fly determina la curva real.</p>}
                     <button type="button" disabled={generating} aria-pressed={pickingHome}
                       className="w-full rounded bg-blue-600 text-white px-2 py-2 font-semibold"
                       onClick={() => setPickingHome(!pickingHome)}>
-                      {pickingHome ? 'Cancelar selección' : home ? 'Mover Home en el mapa' : 'Marcar Home en el mapa'}
+                      {pickingHome ? 'Cancelar selección' : home ? '✓ Home marcado · Mover' : 'Marcar Home en el mapa'}
                     </button>
                     {pickingHome && <p>Haz clic en el mapa donde prevés despegar. Esc cancela.</p>}
                     {home && <button type="button" disabled={generating} className="underline"

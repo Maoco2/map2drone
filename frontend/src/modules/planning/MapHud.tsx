@@ -51,8 +51,8 @@ export default function MapHud() {
           <HudCell
             label="Tiempo"
             value={formatOrDash(r?.estimated_time_sec, (v) => {
-              const min = Math.floor(Number(v) / 60);
-              return `${min}m`;
+              const min = Math.floor(Math.round(Number(v)) / 60);
+              return `${min}:${String(Math.round(Number(v)) % 60).padStart(2, "0")}`;
             })}
           />
           <HudCell label="Fotos" value={formatOrDash(r?.photo_count)} />

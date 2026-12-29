@@ -3,6 +3,7 @@ import type { LayerProps } from 'react-map-gl/maplibre';
 import { useMissionStore } from '@/modules/missions/planningStore';
 import { useTurnRadiusStore } from '@/modules/planning/turnRadiusStore';
 import { useMapStore } from './store';
+import { photoFrames, guideLines, useDisplay } from './display';
 import { useMemo } from 'react';
 
 const scanLineLayer: LayerProps = {
@@ -118,12 +119,12 @@ const clearanceBufferOutlineLayer: LayerProps = {
 function WaypointMarker({
   feature,
   selected,
-  compact,
+  compact, tone, label, heights,
   onSelect,
 }: {
   feature: GeoJSON.Feature;
   selected: boolean;
-  compact: boolean;
+  compact: boolean; tone: string; label: string; heights: boolean;
   onSelect: (f: GeoJSON.Feature) => void;
 }) {
   const coords = (feature.geometry as GeoJSON.Point).coordinates;
@@ -148,21 +149,21 @@ function WaypointMarker({
             width: radius * 2,
             height: radius * 2,
             borderRadius: '50%',
-            backgroundColor: '#1a5276',
+            backgroundColor: tone,
             border: selected ? '2.5px solid #00e5ff' : '1.5px solid #ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: 11,
             fontWeight: 700,
-            color: '#ffffff',
+            color: tone === '#ffca28' ? '#111' : '#ffffff',
             fontFamily: 'Arial, sans-serif',
             cursor: 'pointer',
           }}
         >
-          {!compact && index}
+          {!compact && (label || index)}
         </div>
-        {!compact && <div
+        {heights && <div
           style={{
             position: 'absolute',
             left: 0,
@@ -179,7 +180,7 @@ function WaypointMarker({
             pointerEvents: 'none',
           }}
         >
-          {Math.round(altitude)}m
+          {Number(altitude).toFixed(2)} m
         </div>}
       </div>
     </Marker>
@@ -220,7 +221,7 @@ export function WaypointPopup({
         <div style={{ fontWeight: 700, marginBottom: 4 }}>WP {p.index}</div>
         <WaypointInfoRow label="Lat" value={coords[1].toFixed(6)} />
         <WaypointInfoRow label="Lon" value={coords[0].toFixed(6)} />
-        <WaypointInfoRow label="Altitud" value={`${Math.round(p.altitude)} m`} />
+        <WaypointInfoRow label="Altitud" value={`${Number(p.altitude).toFixed(2)} m`} />
         {p.heading !== undefined && (
           <WaypointInfoRow label="Heading" value={`${Number(p.heading).toFixed(1)}°`} />
         )}
@@ -253,6 +254,12 @@ export default function FlightLinesLayer() {
   const setSelectedWpIndex = useMissionStore((s) => s.setSelectedWaypointIndex);
   const preview = useTurnRadiusStore((s) => s.result);
   const planned = useMissionStore((s) => s.gridResult?.turn_radius_result);
+  const layers = useDisplay();
+  const result = useMissionStore(s=>s.gridResult);
+  const frames = useMemo(()=>photoFrames(layers.coverage ? result : null),[layers.coverage,result]);
+  const guides = useMemo(()=>guideLines(result),[result]);
+  const guards = useMemo(()=>new Set(planned?.fly_route?.guard_distance_m
+    ? planned.turns.flatMap(t=>[Number(t.metadata.start_index)-1, Number(t.metadata.end_index)+1]) : []),[planned]);
   const zoom = useMapStore(s => s.viewState.zoom);
   const turnControls = useMemo(() => {
     const ids = new Set<number>();
@@ -292,7 +299,10 @@ export default function FlightLinesLayer() {
 
   return (
     <>
-      {corridorPolygon && (
+      {layers.coverage && <Source id="camera-frames" type="geojson" data={frames}>
+        <Layer id="camera-footprints" type="fill" paint={{'fill-color':'#06b6d4','fill-opacity':0.09,'fill-outline-color':'#0891b2'}}/>
+      </Source>}
+      {layers.polygon && corridorPolygon && (
         <Source id="corridor-polygon" type="geojson" data={corridorPolygon}>
           <Layer {...corridorFillLayer} />
           <Layer {...corridorOutlineLayer} />
@@ -303,7 +313,7 @@ export default function FlightLinesLayer() {
           <Layer {...centerlineLayer} />
         </Source>
       )}
-      {turnGeometry && (
+      {layers.turns && turnGeometry && (
         <Source id="turn-radius" type="geojson" data={turnGeometry}>
           <Layer {...clearanceBufferFillLayer} />
           <Layer {...clearanceBufferOutlineLayer} />
@@ -312,16 +322,26 @@ export default function FlightLinesLayer() {
         </Source>
       )}
       <Source id="flight-lines" type="geojson" data={data}>
-        <Layer {...scanLineLayer} />
-        <Layer {...giroLineLayer} />
-        <Layer {...photoTriggerLayer} />
+        {layers.lines && <Layer {...scanLineLayer} />}
+        {layers.turns && <Layer {...giroLineLayer} />}
+        {layers.photos && <Layer {...photoTriggerLayer} />}
       </Source>
-      {waypointFeatures.map((f, i) => (
+      <Source id="mission-guides" type="geojson" data={guides}>
+        {layers.estimate && <Layer id="guide-curve" type="line" filter={['==',['get','kind'],'estimate']}
+          paint={{'line-color':'#d946ef','line-width':3}} />}
+        {layers.approach && <Layer id="guide-home" type="line" filter={['!=',['get','kind'],'estimate']}
+          paint={{'line-color':['case',['==',['get','kind'],'out'],'#168aff','#ff9010'],'line-dasharray':[3,3],'line-width':2}} />}
+      </Source>
+      {waypointFeatures.map((f, i) => (selectedWpIndex === i || (guards.has(i) ? layers.controls : layers.points)) && (
         <WaypointMarker
           key={f.id}
           feature={f}
           selected={selectedWpIndex === i}
-          compact={selectedWpIndex !== i && zoom < 20 && turnControls.has(i)}
+          tone={i===0 ? '#008354' : i===waypointFeatures.length-1 ? '#be3454' : guards.has(i) ? '#ffca28' : '#1a5276'}
+          label={i===0 ? 'I' : i===waypointFeatures.length-1 ? 'F' : ''}
+          heights={layers.heights && (zoom>=18 || selectedWpIndex===i)}
+          compact={selectedWpIndex !== i && i>0 && i<waypointFeatures.length-1 && !layers.numbers &&
+            zoom < (turnControls.has(i) ? 20 : 18)}
           onSelect={() => setSelectedWpIndex(selectedWpIndex === i ? null : i)}
         />
       ))}

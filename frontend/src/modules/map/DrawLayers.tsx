@@ -1,5 +1,6 @@
 import { Source, Layer } from 'react-map-gl/maplibre';
 import type { LayerProps } from 'react-map-gl/maplibre';
+import { useDisplay } from './display';
 import { useDrawStore } from './drawStore';
 import { expandFeaturePoints, type LngLat } from './featureGeometry';
 import { useMemo } from 'react';
@@ -212,6 +213,7 @@ function selectedToEditGeoJSON(
 }
 
 export default function DrawLayers() {
+  const visible = useDisplay(s => s.polygon);
   const features = useDrawStore((s) => s.features);
   const currentFeature = useDrawStore((s) => s.currentFeature);
   const selectedFeatureId = useDrawStore((s) => s.selectedFeatureId);
@@ -253,9 +255,9 @@ export default function DrawLayers() {
   return (
     <>
       <Source id="draw" type="geojson" data={geoJSON}>
-        <Layer {...fillLayer} />
-        <Layer {...outlineLayer} />
-        <Layer {...selectedOutline} />
+        {(visible || currentFeature) && <Layer {...fillLayer} />}
+        {(visible || currentFeature) && <Layer {...outlineLayer} />}
+        {(visible || currentFeature) && <Layer {...selectedOutline} />}
         <Layer {...polylineLayer} />
         <Layer {...selectedPolyline} />
         <Layer {...measureLayer} />

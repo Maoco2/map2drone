@@ -57,7 +57,7 @@ export default function WaypointTable({ waypoints }: { waypoints: Waypoint[] }) 
               <td className="px-1.5 py-1 font-mono">{i + 1}</td>
               <td className="px-1.5 py-1 font-mono">{wp.latitude.toFixed(6)}</td>
               <td className="px-1.5 py-1 font-mono">{wp.longitude.toFixed(6)}</td>
-              <td className="px-1.5 py-1 font-mono">{formatOrDash(wp.altitude)}</td>
+              <td className="px-1.5 py-1 font-mono">{formatOrDash(wp.altitude, v => Number(v).toFixed(2))}</td>
               <td className="px-1.5 py-1 font-mono">{formatOrDash(wp.heading)}</td>
               <td className="px-1.5 py-1 font-mono">
                 {formatOrDash(wp.curve_size_m, (v) => `${Number(v).toFixed(1)} m`)}

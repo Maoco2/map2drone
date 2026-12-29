@@ -1,84 +1,30 @@
-import { useEffect, useState } from 'react';
-import { useBreakpoint } from '@/shared/hooks/useBreakpoint';
+import { useState } from 'react';
+import { useDisplay, defaults } from './display';
 
-const ITEMS = [
-  { color: '#4f8cff', kind: 'fill', label: 'Geometría fuente (editable)' },
-  { color: '#2979ff', kind: 'dot', label: 'Vértice / punto medio (+)' },
-  { color: '#00e676', kind: 'line', label: 'Líneas de vuelo' },
-  { color: '#e53935', kind: 'line', label: 'Centro corredor' },
-  { color: '#1a5276', kind: 'dot', label: 'Waypoint' },
-  { color: '#ffab00', kind: 'dot', label: 'Disparo foto' },
-  { color: '#e040fb', kind: 'line', label: 'Curva de giro' },
-  { color: '#26c6da', kind: 'dash', label: 'Medición (no afecta misión)' },
-];
+const labels: Record<keyof typeof defaults, string> = {
+  polygon: 'Polígono de captura', coverage: 'Huellas estimadas', lines: 'Pasadas', turns: 'Conexiones del plan', estimate: 'Curvas orientativas · 19 m',
+  home: 'Home', approach: 'Ida y regreso · referencia',
+  points: 'Waypoints', numbers: 'Mostrar números a todo zoom',
+  heights: 'Alturas al ampliar', photos: 'Disparos del plan', controls: 'Controles de pasada',
+};
 
-/**
- * Fase 17E §5 — on compact screens the legend starts collapsed as a small
- * chip so it never covers the geometry; desktop keeps it always visible.
- */
 export default function MapLegend() {
-  const bp = useBreakpoint();
-  const [open, setOpen] = useState(bp !== 'compact');
-
-  useEffect(() => {
-    setOpen(bp !== 'compact');
-  }, [bp]);
-
-  if (!open) {
-    return (
-      <button
-        data-testid="map-legend-toggle"
-        onClick={() => setOpen(true)}
-        aria-label="Mostrar leyenda del mapa"
-        className="absolute right-3 bottom-16 z-10 px-2 h-8 rounded-full shadow-lg border text-[11px] flex items-center gap-1"
-        style={{
-          backgroundColor: 'var(--color-panel, rgba(20,20,20,0.85))',
-          borderColor: 'var(--color-border, #444)',
-          color: 'var(--color-text, #eee)',
-        }}
-      >
-        ▦ Leyenda
-      </button>
-    );
-  }
-
-  return (
-    <div
-      data-testid="map-legend"
-      className="absolute right-3 bottom-16 z-10 p-2 rounded-lg shadow-lg border text-[11px] leading-5 select-none"
-      style={{
-        backgroundColor: 'var(--color-panel, rgba(20,20,20,0.85))',
-        borderColor: 'var(--color-border, #444)',
-        color: 'var(--color-text, #eee)',
-      }}
-    >
-      <div className="flex items-center justify-between gap-3 mb-1">
-        <span className="font-semibold">Leyenda</span>
-        {bp === 'compact' && (
-          <button
-            onClick={() => setOpen(false)}
-            aria-label="Ocultar leyenda del mapa"
-            className="opacity-60 hover:opacity-100"
-          >
-            ✕
-          </button>
-        )}
-      </div>
-      {ITEMS.map((item) => (
-        <div key={item.label} className="flex items-center gap-2">
-          <span
-            style={{
-              width: 18,
-              height: item.kind === 'fill' ? 10 : 3,
-              borderRadius: item.kind === 'dot' ? '50%' : 2,
-              backgroundColor: item.color,
-              display: 'inline-block',
-              border: item.kind === 'dash' ? undefined : 'none',
-            }}
-          />
-          <span>{item.label}</span>
-        </div>
-      ))}
-    </div>
-  );
+  const [open, setOpen] = useState(false);
+  const layers = useDisplay();
+  return <div className="absolute right-3 bottom-16 z-10 rounded-xl shadow-lg border text-xs"
+    style={{background:'var(--color-panel)',color:'var(--color-text)',borderColor:'var(--color-border)'}}
+    onClick={e=>e.stopPropagation()}>
+    <button className="px-3 py-2 font-semibold w-full text-left" data-testid="map-legend-toggle"
+      aria-expanded={open} onClick={()=>setOpen(!open)}>▤ Capas y leyenda {open ? '−' : '+'}</button>
+    {open && <div data-testid="map-legend" className="px-3 pb-3 overflow-y-auto max-h-[52vh] w-56">
+      {(Object.keys(labels) as (keyof typeof defaults)[]).map(k =>
+        <label key={k} className="flex gap-2 py-1 items-center">
+          <input type="checkbox" checked={layers[k]} onChange={()=>useDisplay.setState({[k]:!layers[k]})}/>
+          {labels[k]}
+        </label>)}
+      <p className="text-[11px] opacity-80 mt-2">Verde · captura<br/>Morado · giro · Amarillo · control<br/>Azul · ida · Naranja · regreso</p>
+      <p className="text-[11px] mt-2">Huellas solo si el plan incluye posiciones de foto. Las guías son ilustrativas. No se exportan ni predicen el recorrido real.</p>
+      <button className="mt-2 underline" onClick={()=>useDisplay.setState(defaults)}>Restablecer capas</button>
+    </div>}
+  </div>;
 }

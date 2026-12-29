@@ -7,6 +7,7 @@ import { useDrawTools } from './useDrawTools';
 import DrawLayers from './DrawLayers';
 import MeasureInfo from './MeasureInfo';
 import FlightLinesLayer from './FlightLinesLayer';
+import { useDisplay } from './display';
 import MapLegend from './MapLegend';
 import MapHud from '@/modules/planning/MapHud';
 import { useDrawStore } from './drawStore';
@@ -15,6 +16,7 @@ import AdSlot from '@/shared/components/AdSlot';
 
 export default function MapView() {
   const picking = useMissionStore(s => s.pickingHome);
+  const showHome = useDisplay(s=>s.home);
   const home = useMissionStore(s => s.flyTurns && s.droneId === 'dji-lito-x1' && s.missionVariant === 'grid' ? s.home : null);
   const mapRef = useRef<MapRef>(null);
   const { viewState, setViewState, setMapRef, basemap } = useMapStore();
@@ -158,7 +160,7 @@ export default function MapView() {
       <DrawLayers />
       <MeasureInfo />
       <FlightLinesLayer />
-      {home && <Marker longitude={home.lng} latitude={home.lat} anchor="center">
+      {home && (showHome || picking) && <Marker longitude={home.lng} latitude={home.lat} anchor="center">
         <div title="Home aproximado" className="rounded-full border-2 border-white bg-amber-400 text-black font-bold shadow-lg w-7 h-7 grid place-items-center">H</div>
       </Marker>}
       {picking && <div className="absolute top-3 left-1/2 -translate-x-1/2 rounded bg-slate-900 px-3 py-2 text-white pointer-events-none text-sm">

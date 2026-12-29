@@ -168,6 +168,7 @@ export interface TurnRadiusPlanResult {
     sampled_points?: number;
     max_interpolation_error_m?: number | null;
     turn_controls?: number;
+    home_elevation_m?: number | null;
     guard_distance_m?: number;
     line_guards?: number;
     profile: string;

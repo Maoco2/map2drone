@@ -228,7 +228,7 @@ export default function TurnRadiusPanel() {
             </div>
           )}
 
-          {advancedParams && (
+          {advancedOpen && advancedParams && (
             <div className="space-y-1 pt-0.5">
               <div className="text-[10px] font-medium" style={{ color: 'var(--color-text-secondary)' }}>
                 Parámetros de cálculo
