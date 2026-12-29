@@ -282,3 +282,60 @@ def test_api_corridor_does_not_create_mission():
     missions = client.get(f"/api/v1/projects/{pid}/missions", headers=headers)
     assert missions.status_code == 200
     assert missions.json() == []
+
+
+def test_interior_start_preserves_bends_and_full_coverage():
+    from shapely.geometry import Point
+
+    from app.modules.corridor.engine import _start_near_home
+
+    for count in range(1, 7):
+        lines = [LineString([(0, j*25), (100, j*25), (200, j*25+20)]) for j in range(count)]
+        for lane in range(count):
+            for origin in (Point(45, lane*25), Point(150, lane*25+10)):
+                segments, repeated, interior = _start_near_home(lines, origin)
+                assert interior and origin.distance(Point(segments[0].coords[0])) < 1e-6
+                assert abs(sum(x.length for x in segments)-sum(x.length for x in lines)-repeated) < 1e-6
+                for j, (a, b) in enumerate(zip(segments, segments[1:])):
+                    side = 0 if j % 2 else -1
+                    assert a.coords[side][0] == b.coords[side][0]
+                if count % 2 == 0:
+                    assert repeated == 0 and origin.distance(Point(segments[-1].coords[-1])) < 1e-6
+
+
+def test_lito_middle_home():
+    _ensure_db()
+    body = _req(centerline={"type":"LineString","coordinates":[[-76.52,3.48],[-76.50,3.48]]},
+                drone_id="dji-lito-x1", camera_id=None, width_left=29, width_right=20, overlap_lateral=75,
+                altitude_mode="ground", home_latitude=3.48, home_longitude=-76.51,
+                capture_mode="TIME", turn_radius={"mode":"AUTO","turn_clearance_m":4,"line_spacing_m":35.8},
+                exterior_turns=True)
+    class Terrain:
+        def get_elevations(self, points):
+            return [105 + (lon+76.51)*400 for lat,lon in points[:-1]] + [102]
+    with patch("app.modules.corridor.engine.create_provider", return_value=Terrain()):
+        resp = client.post("/api/v1/planning/corridor", json=body)
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    info = data["corridor_info"]
+    assert data["line_spacing"] == 24.5 and data["num_lines"] == 2
+    assert info["interior_start"] and info["access_m"] < 10 and info["error"] <= 1
+    assert info["transitions"] == 2 and info["repeated_m"] == 0
+    assert abs(data["waypoints"][0]["altitude"] - 103) < .1
+    assert data["waypoints"][0]["latitude"] == data["waypoints"][-1]["latitude"]
+    assert data["recommended_speed_ms"] <= 5
+
+
+def test_single_pass_home_middle_and_both_ends():
+    _ensure_db()
+    body = _req(centerline={"type":"LineString","coordinates":[[-76.52,3.48],[-76.50,3.48]]},
+                drone_id="dji-lito-x1", camera_id=None, width_left=10, width_right=10,
+                home_latitude=3.48, home_longitude=-76.512, capture_mode="TIME", turn_radius={"mode":"AUTO"})
+    resp = client.post("/api/v1/planning/corridor", json=body)
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    points = data["waypoints"]
+    assert abs(points[0]["longitude"]+76.512) < 1e-6
+    assert abs(points[1]["longitude"]+76.52) < 1e-6
+    assert abs(points[-1]["longitude"]+76.50) < 1e-6
+    assert 880 < data["corridor_info"]["repeated_m"] < 900

@@ -40,7 +40,7 @@ def test_lito_existing_catalog_and_plans(monkeypatch):
         )
         for plan in (grid, corridor):
             assert plan.gsd == pytest.approx(2.8429, abs=0.0001)
-            assert plan.line_spacing == pytest.approx(34.39, abs=0.01)
+            assert plan.line_spacing == pytest.approx(32 if plan is corridor else 34.39, abs=0.01)
             assert plan.recommended_speed_ms == 6
             assert plan.capture_interval.recommended_interval_s == 2
             assert plan.capture_interval.effective_front_overlap >= 85
@@ -81,17 +81,19 @@ def test_lito_joint_speed_and_capture(corridor, monkeypatch):
             req = GridRequest(**options, polygon=dict(type="Polygon", coordinates=[ring]))
             calculate = api.calculate_grid
         plan = calculate(req, db)
-        assert plan.recommended_speed_ms == 7
+        # 160 m / 5 passes gives 32 m and 12 m of usable radius after clearance.
+        speed = 6 if corridor else 7
+        assert plan.recommended_speed_ms == speed
         assert plan.turn_radius_result["status"] == "VALID"
         for turn in plan.turn_radius_result["turns"]:
             assert turn["safe_radius_m"] <= turn["available_radius_m"]
-            assert turn["turn_speed_ms"] == 7
+            assert turn["turn_speed_ms"] == speed
         assert plan.capture_interval.recommended_interval_s == 3
         assert plan.capture_interval.effective_front_overlap >= 75
-        assert plan.photo_spacing == 21
+        assert plan.photo_spacing == speed * 3
         assert plan.umm["capture_plan"]["commercial_interval_s"] == 3
         assert plan.umm["metrics"]["photo_count"] == plan.photo_count
-        assert all(w["speed_mps"] == 7 for w in plan.umm["waypoints"])
+        assert all(w["speed_mps"] == speed for w in plan.umm["waypoints"])
         faster = calculate(req.model_copy(update={"turn_radius": None}), db)
         assert faster.recommended_speed_ms == 8
         assert faster.capture_interval.recommended_interval_s == 3

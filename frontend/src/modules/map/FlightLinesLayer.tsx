@@ -292,6 +292,9 @@ export default function FlightLinesLayer() {
     return geoJSON.features.filter((f) => f.properties?.type === 'waypoint');
   }, [geoJSON]);
 
+  const closesAtStart = result?.corridor_info?.interior_start &&
+    waypointFeatures.length > 1 && JSON.stringify(waypointFeatures[0].geometry) ===
+      JSON.stringify(waypointFeatures[waypointFeatures.length - 1].geometry);
   const selectedWp =
     selectedWpIndex != null ? (waypointFeatures[selectedWpIndex] ?? null) : null;
 
@@ -334,13 +337,13 @@ export default function FlightLinesLayer() {
         {layers.approach && <Layer id="guide-home" type="line" filter={['match',['get','kind'],['out','back'],true,false]}
           paint={{'line-color':['case',['==',['get','kind'],'out'],'#168aff','#ff9010'],'line-dasharray':[3,3],'line-width':2}} />}
       </Source>
-      {waypointFeatures.map((f, i) => (selectedWpIndex === i || (guards.has(i) ? layers.controls : layers.points)) && (
+      {waypointFeatures.map((f, i) => !(closesAtStart && i === waypointFeatures.length - 1 && selectedWpIndex !== i) && (selectedWpIndex === i || (guards.has(i) ? layers.controls : layers.points)) && (
         <WaypointMarker
           key={f.id}
           feature={f}
           selected={selectedWpIndex === i}
           tone={i===0 ? '#008354' : i===waypointFeatures.length-1 ? '#be3454' : guards.has(i) ? '#ffca28' : '#1a5276'}
-          label={i===0 ? 'I' : i===waypointFeatures.length-1 ? 'F' : ''}
+          label={i===0 ? (closesAtStart ? 'I/F' : 'I') : i===waypointFeatures.length-1 ? 'F' : ''}
           heights={layers.heights && (zoom>=18 || selectedWpIndex===i)}
           compact={selectedWpIndex !== i && i>0 && i<waypointFeatures.length-1 && !layers.numbers &&
             zoom < (turnControls.has(i) ? 20 : 18)}

@@ -17,7 +17,7 @@ import AdSlot from '@/shared/components/AdSlot';
 export default function MapView() {
   const picking = useMissionStore(s => s.pickingHome);
   const showHome = useDisplay(s=>s.home);
-  const home = useMissionStore(s => s.flyTurns && s.droneId === 'dji-lito-x1' && s.missionVariant === 'grid' ? s.home : null);
+  const home = useMissionStore(s => s.missionVariant === 'corridor' || (s.flyTurns && s.droneId === 'dji-lito-x1' && s.missionVariant === 'grid') ? s.home : null);
   const mapRef = useRef<MapRef>(null);
   const { viewState, setViewState, setMapRef, basemap } = useMapStore();
 

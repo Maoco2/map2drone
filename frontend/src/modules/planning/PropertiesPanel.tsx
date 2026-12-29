@@ -109,7 +109,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
   const selectedProject = useProjectStore((s) => s.projects.find((p) => p.id === s.selectedProjectId));
   const fetchMissions = useMissionListStore((s) => s.fetchMissions);
   const saveMission = useSaveMission();
-  const { nativeTurns, setNativeTurns, flyTurns, setFlyTurns, home, setHome, pickingHome, setPickingHome } = useMissionStore();
+  const { corridorExterior, setCorridorExterior, nativeTurns, setNativeTurns, flyTurns, setFlyTurns, home, setHome, pickingHome, setPickingHome } = useMissionStore();
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<'plan' | 'results'>('plan');
@@ -227,7 +227,15 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
           captureMode,
           turnRadius: turnRadiusConfig ?? undefined,
         });
-        const result = await api.planning.corridor(body);
+        if (pickingHome) throw new Error('Marca Home en el mapa o cancela la selección.');
+        if (altitudeMode === 'ground' && !home) throw new Error('Marca el despegue real en el mapa para Suelo.');
+        const request = {
+          ...body, exterior_turns: droneId === 'dji-lito-x1' && corridorExterior,
+          ...(home ? { home_latitude: home.lat, home_longitude: home.lng } : {}),
+        };
+        const result = await api.planning.corridor(request);
+        if (home && result.corridor_info?.home_latitude == null)
+          throw new Error('El servidor no confirmó el Home del corredor.');
         setGridResult(result);
         fetchMissions();
         setTab('results');
@@ -274,7 +282,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
     } finally {
       setGenerating(false);
     }
-  }, [nativeTurns, flyTurns, home, pickingHome, droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
+  }, [corridorExterior, nativeTurns, flyTurns, home, pickingHome, droneId, drone, altitude, overlapFrontal, overlapLateral, polygonPoints, selectedProjectId, gridType, gridRotationDeg, altitudeMode, captureMode, missionVariant, widthLeft, widthRight, features, setGridResult, setGenerating, setError, fetchMissions]);
 
   const handleOpenExport = useCallback(() => {
     useSidebarStore.getState().setActiveTab('export');
@@ -370,6 +378,25 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
     >
       {label}
     </button>
+  );
+
+  const homeControls = (
+    <div className="space-y-1 text-xs">
+      <button type="button" disabled={generating} aria-pressed={pickingHome}
+        className="w-full rounded bg-blue-600 text-white px-2 py-2 font-semibold"
+        onClick={() => setPickingHome(!pickingHome)}>
+        {pickingHome ? 'Cancelar selección' : home ? '✓ Home marcado · Mover' : 'Marcar Home en el mapa'}
+      </button>
+      {pickingHome && <p>Haz clic en el mapa donde prevés despegar. Esc cancela.</p>}
+      {home && <button type="button" disabled={generating} className="underline"
+        onClick={() => setHome(null)}>Quitar Home</button>}
+      <p>{missionVariant === 'corridor'
+        ? 'WP 1 se ubica sobre la pasada más cercana al Home, incluso a mitad del corredor.'
+        : gridType === 'cross' && gridRotationDeg == null
+        ? 'AUTO compara el acceso desde Home, el enlace y el regreso. El inicio puede variar.'
+        : 'La primera pasada empieza por el extremo más cercano a Home.'}</p>
+      {altitudeMode === 'ground' && <p>Para Suelo, marca el despegue real. Si cambia, regenera el plan. El modelo de terreno puede omitir obstáculos.</p>}
+    </div>
   );
 
   const canGenerate = Boolean(droneId && drone?.camera_id &&
@@ -532,6 +559,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                         ? 'en progreso'
                         : 'sin trazar'}
                   </div>
+                  {homeControls}
                   <div className="flex gap-2 items-center">
                     <button
                       onClick={() => fileInputRef.current?.click()}
@@ -681,8 +709,16 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
             <section className="space-y-2">
               {sectionTitle('Giros')}
               <TurnRadiusPanel />
-              {droneId === 'dji-lito-x1' && missionVariant === 'grid' && (
+              {droneId === 'dji-lito-x1' && (
                 <div className="space-y-2 text-xs p-2 border rounded">
+                  {missionVariant === 'corridor' && droneId === 'dji-lito-x1' && (
+                    <label className="flex gap-2 items-center">
+                      <input type="checkbox" checked={corridorExterior} disabled={generating}
+                        onChange={e => setCorridorExterior(e.target.checked)} />
+                      Prolongar extremos para giros exteriores · AUTO y Tiempo · Solo prueba web
+                    </label>
+                  )}
+                  {missionVariant === 'grid' && <>
                   <label className="flex gap-2 items-center">
                     <input type="checkbox" checked={flyTurns} disabled={generating}
                       onChange={e => { setFlyTurns(e.target.checked); }} />
@@ -694,19 +730,9 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
                     <label><input type="checkbox" checked={nativeTurns} disabled={generating}
                       onChange={e => setNativeTurns(e.target.checked)} /> Giros nativos · sin puntos sobre el arco</label>
                     {nativeTurns && <p>Prueba en tierra · Variante A en Android. DJI Fly determina la curva real.</p>}
-                    <button type="button" disabled={generating} aria-pressed={pickingHome}
-                      className="w-full rounded bg-blue-600 text-white px-2 py-2 font-semibold"
-                      onClick={() => setPickingHome(!pickingHome)}>
-                      {pickingHome ? 'Cancelar selección' : home ? '✓ Home marcado · Mover' : 'Marcar Home en el mapa'}
-                    </button>
-                    {pickingHome && <p>Haz clic en el mapa donde prevés despegar. Esc cancela.</p>}
-                    {home && <button type="button" disabled={generating} className="underline"
-                      onClick={() => setHome(null)}>Quitar Home</button>}
-                    <p>{gridType === 'cross' && gridRotationDeg == null
-                      ? 'AUTO compara el acceso desde Home, el enlace y el regreso. El inicio puede variar.'
-                      : 'La primera pasada empieza por el extremo más cercano a Home.'}</p>
-                    {altitudeMode === 'ground' && <p>Para Suelo, marca el despegue real. Si cambia, regenera el plan. El modelo de terreno puede omitir obstáculos.</p>}
                   </>}
+                  </>}
+                  {missionVariant === 'grid' && flyTurns && homeControls}
                 </div>
               )}
             </section>

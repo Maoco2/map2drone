@@ -7,6 +7,8 @@ import type {
 import type { CaptureMode } from '@/modules/planning/generateRequest';
 
 interface MissionState {
+  corridorExterior: boolean;
+  setCorridorExterior: (active: boolean) => void;
   nativeTurns: boolean;
   setNativeTurns: (active: boolean) => void;
   flyTurns: boolean;
@@ -175,11 +177,17 @@ function flySettings(result?: GridResult | null) {
   const flyTurns = nativeTurns || route?.profile === 'lito-tangent-v1';
   const home = flyTurns && route.home_latitude != null && route.home_longitude != null
     ? { lat: route.home_latitude, lng: route.home_longitude } : null;
-  return { home, nativeTurns, flyTurns, pickingHome: false };
+  const info = result?.corridor_info;
+  return {
+    home: info?.home_latitude != null && info.home_longitude != null
+      ? { lat: info.home_latitude, lng: info.home_longitude } : home,
+    corridorExterior: info?.exterior ?? false, nativeTurns, flyTurns, pickingHome: false,
+  };
 }
 
 export const useMissionStore = create<MissionState>((set) => ({
   ...flySettings(),
+  setCorridorExterior: corridorExterior => inputChanged(set, { corridorExterior }),
   setPickingHome: pickingHome => set({ pickingHome }),
   setHome: home => inputChanged(set, { home, pickingHome: false, error: null }),
   setNativeTurns: nativeTurns => inputChanged(set, { nativeTurns }),

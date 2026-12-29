@@ -17,12 +17,14 @@ from typing import Optional
 
 from pyproj import CRS, Transformer
 from shapely.geometry import GeometryCollection, LineString, MultiLineString, Point, Polygon
+from shapely.ops import substring
 
 from app.core.photogrammetry.capture_interval import (
     build_capture_interval_block,
     compute_minimum_plausible_agl,
 )
 from app.models.schemas import Drone
+from app.modules.planning.continuous import simplify_ground
 from app.modules.planning.core.camera import get_camera_required
 from app.modules.planning.core.distance import utm_epsg_for
 from app.modules.planning.core.metrics import calculate_mission_metrics
@@ -122,11 +124,7 @@ def _build_flight_segments(
 ) -> list[LineString]:
     """Parallel flight lines along the corridor axis, clipped to the footprint."""
     corridor_width = width_left + width_right
-    n = int(corridor_width / line_spacing_m)
-    if n < 1:
-        n = 1
-    if n * line_spacing_m < corridor_width:
-        n += 1
+    n = max(1, math.ceil(corridor_width / line_spacing_m))
     step = corridor_width / n
     offsets = [-width_right + step * (i + 0.5) for i in range(n)]
 
@@ -187,15 +185,84 @@ def _photo_waypoints(
     return wps, photo_count
 
 
+def _start_near_home(segments, origin):
+    """Split the nearest pass at the perpendicular projection, never cut across a bend."""
+    _, idx, station = min(
+        (line.distance(origin), i, line.project(origin)) for i, line in enumerate(segments)
+    )
+    first = segments[idx]
+    # Avoid very short legs next to an existing vertex.
+    stations = [first.project(Point(pt)) for pt in first.coords]
+    nearest = min(stations, key=lambda x: abs(x-station))
+    if abs(nearest-station) < 2:
+        station = nearest
+    if station > first.length/2:
+        station = first.length-station
+        segments = [LineString(list(line.coords)[::-1]) for line in segments]
+        first = segments[idx]
+    # Sweep to one edge, then back to the starting lane, with the shortest lateral links.
+    count = len(segments)
+    cycle = [*range(0, count, 2), *reversed(range(1, count, 2))]
+    pivot = cycle.index(idx)
+    order = cycle[pivot:] + cycle[:pivot]
+    if station < 0.001:
+        if idx in (0, count - 1):
+            return (segments if idx == 0 else segments[::-1]), 0.0, False
+        return [segments[j] for j in order], 0.0, False
+    # Fly the short side first. Even counts close the circuit at WP1.
+    # Odd counts need the short side twice to avoid a diagonal shortcut.
+    partial = substring(first, station, 0)
+    last = substring(first, first.length, station) if len(segments)%2 == 0 else first
+    if len(segments) == 1:
+        return [LineString([*partial.coords, *list(first.coords)[1:]])], station, True
+    middle = [LineString(list(segments[j].coords)[::-1]) for j in order[1:]]
+    tail = LineString(list(last.coords)[::-1]) if len(segments)%2 else last
+    return [partial, *middle, tail], station if len(segments)%2 else 0.0, True
+
+
+def _extend_passes(segments, spacing, poly):
+    """Add exterior endpoints and collinear guards, preserving the capture axis."""
+    extension = spacing / 2 + 4
+    result = []
+    for i, seg in enumerate(segments):
+        pts = _path_vertices(seg)
+        for reverse, needed in ((False, i > 0), (True, i + 1 < len(segments))):
+            if not needed:
+                continue
+            if bool(i % 2) != reverse:
+                pts.reverse()
+            a, b = pts[:2]
+            length = math.dist(a, b)
+            direction = [(x-y)/length for x,y in zip(a,b)]
+            end = tuple(x + extension*d for x,d in zip(a,direction))
+            if LineString([a,end]).intersects(poly.buffer(-0.01)):
+                raise ValueError("La extensión vuelve a entrar en el corredor.")
+            pts[0] = end
+            if length + extension >= 21:
+                pts.insert(1, tuple(x-19*d for x,d in zip(end,direction)))
+            else:
+                raise ValueError("Tramo demasiado corto para un control a 19 m.")
+            if bool(i % 2) != reverse:
+                pts.reverse()
+        result.append(LineString(pts))
+    for i, (a,b) in enumerate(zip(result,result[1:])):
+        side = 0 if i % 2 else -1
+        link = LineString([a.coords[side], b.coords[side]])
+        if link.length < spacing-0.1 or link.intersects(poly.buffer(-0.01)):
+            raise ValueError("El enlace exterior no cabe. Revisa los extremos del corredor.")
+    return result
+
+
 def _vertex_waypoints(
     segments: list[LineString],
     altitude: float,
     inverse: Transformer,
+    exterior=False,
 ) -> list[WaypointSchema]:
     """Takeoff mode: a waypoint at every flight-line vertex (any direction change)."""
     wps: list[WaypointSchema] = []
     for idx, seg in enumerate(segments):
-        coords = _path_vertices(seg)
+        coords = list(seg.coords) if exterior else _path_vertices(seg)
         if idx % 2 == 1:
             coords = coords[::-1]
         n = len(coords)
@@ -214,6 +281,7 @@ def _terrain_waypoints(
     sample_interval_m: float,
     elevation_threshold: float,
     warnings: Optional[list[str]] = None,
+    home=None, exterior=False, stats=None,
 ) -> tuple[list[WaypointSchema], float, list[float]]:
     """Ground mode: vertex waypoints at DEM break points + flight-line vertices.
 
@@ -224,37 +292,38 @@ def _terrain_waypoints(
     if not segments:
         return [], 0.0, []
 
-    samples: list[tuple[float, float, float, bool]] = []  # (lat, lng, heading, forced)
+    samples: list[tuple[float, float, float]] = []
     sample_pts: list[tuple[float, float]] = []
-    seg_counts: list[int] = []
 
+
+    spans = []
     for idx, seg in enumerate(segments):
-        reverse = idx % 2 == 1
-        n = max(2, int(seg.length / sample_interval_m))
-        positions: dict[float, bool] = {}
-        for j in range(n):
-            d = j * seg.length / (n - 1)
-            positions[round(d, 3)] = False
-        for pt in _path_vertices(seg):
-            key = round(seg.project(Point(pt)), 3)
-            positions.setdefault(key, True)
+        vertices = list(seg.coords) if exterior else _path_vertices(seg)
+        if idx % 2:
+            vertices.reverse()
         start = len(samples)
-        for d in sorted(positions, reverse=reverse):
-            forced = positions[d]
-            pt = seg.interpolate(d)
-            lon, lat = inverse.transform(pt.x, pt.y)
-            if reverse:
-                d2 = max(d - 1.0, 0.0)
-            else:
-                d2 = min(d + 1.0, seg.length)
-            pt2 = seg.interpolate(d2)
-            hdg = _polyline_local_heading((pt.x, pt.y), (pt2.x, pt2.y))
-            samples.append((lat, lon, hdg, forced))
-            sample_pts.append((lat, lon))
-        seg_counts.append(len(samples) - start)
+        for a, b in zip(vertices, vertices[1:]):
+            if len(samples) > start:
+                spans.append((len(samples), len(samples)))
+            hdg = _polyline_local_heading(a, b)
+            n = max(1, math.ceil(math.dist(a, b) / sample_interval_m))
+            for j in range(n):
+                lon, lat = inverse.transform(*(x + (y-x)*j/n for x,y in zip(a,b)))
+                samples.append((lat, lon, hdg))
+                sample_pts.append((lat, lon))
+        lon, lat = inverse.transform(*vertices[-1])
+        samples.append((lat, lon, hdg))
+        sample_pts.append((lat, lon))
+        if idx + 1 < len(segments):
+            spans.append((len(samples)-1, len(samples)))
 
-    elevations = elevation_provider.get_elevations(sample_pts) if elevation_provider else [0.0] * len(sample_pts)
-
+    query = sample_pts + ([home] if home else [])
+    values = elevation_provider.get_elevations(query) if elevation_provider else []
+    if len(values) != len(query) or not all(math.isfinite(v) for v in values):
+        raise ValueError("Perfil DEM incompleto para el corredor.")
+    elevations = values[:len(samples)]
+    if home and (max(elevations) <= 0 or values[-1] == 0):
+        raise ValueError("No se pudo verificar la elevación del corredor o del Home.")
     if not elevations or max(elevations) <= 0:
         if warnings is not None:
             warnings.append(
@@ -265,33 +334,16 @@ def _terrain_waypoints(
             )
         return _vertex_waypoints(segments, altitude, inverse), 0.0, elevations
 
-    ref_ground = elevations[0]
-    wps: list[WaypointSchema] = []
-    base = 0
-    for count in seg_counts:
-        last_break_elev = elevations[base]
-        for k in range(count):
-            lat, lng, hdg, forced = samples[base]
-            elev = elevations[base]
-            adj_alt = altitude + (elev - ref_ground)
-            if not forced and k != 0 and k != count - 1 and abs(elev - last_break_elev) <= elevation_threshold:
-                base += 1
-                continue
-            wps.append(
-                WaypointSchema(
-                    latitude=lat,
-                    longitude=lng,
-                    altitude=adj_alt,
-                    heading=hdg,
-                    action_type=-1,
-                    elevation_msnm=elev,
-                    agl=altitude,
-                )
-            )
-            base += 1
-            if k != count - 1:
-                last_break_elev = elev
-
+    ref_ground = values[-1] if home else elevations[0]
+    keep, error = simplify_ground(elevations, spans, tolerance=min(1.0, elevation_threshold), native=True)
+    if stats is not None:
+        stats.update(samples=len(samples), error=error)
+    wps = []
+    for i in keep:
+        lat, lng, hdg = samples[i]
+        elev = elevations[i]
+        wps.append(WaypointSchema(latitude=lat, longitude=lng, altitude=altitude + elev - ref_ground,
+                                  heading=hdg, action_type=-1, elevation_msnm=elev, agl=altitude))
     return wps, ref_ground, elevations
 
 
@@ -388,6 +440,30 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
 
     wp_mode = {"takeoff": "vertex", "ground": "terrain"}.get(req.altitude_mode, "photo")
 
+    width = req.width_left + req.width_right
+    if num_lines != math.ceil(width / line_spacing_m):
+        raise ValueError("Faltan pasadas. Revisa los quiebres del eje o el ancho.")
+    if num_lines > 1:
+        line_spacing_m = width / num_lines
+    home = None
+    repeated = 0.0
+    interior = False
+    if req.home_latitude is not None or req.home_longitude is not None:
+        lat, lon = req.home_latitude, req.home_longitude
+        if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("Home inválido.")
+        home = lat, lon
+        segments, repeated, interior = _start_near_home(segments, Point(transformer.transform(lon, lat)))
+        if repeated:
+            warnings.append(f"Inicio interior: se repiten {repeated:.1f} m para cubrir ambos extremos.")
+    capture_lengths = [seg.length for seg in segments]
+    stats = {}
+    exterior = req.exterior_turns and num_lines > 1
+    if exterior:
+        if (req.drone_id != "dji-lito-x1" or (req.turn_radius or {}).get("mode") != "AUTO"
+                or req.capture_mode != "TIME" or wp_mode == "photo" or (wp_mode == "terrain" and not home)):
+            raise ValueError("Giros exteriores requieren Lito X1, Tiempo, AUTO y Home en Suelo.")
+        segments = _extend_passes(segments, line_spacing_m, poly)
     elevation_provider: Optional[ElevationProvider] = None
     dem_sample_interval = 10.0
     dem_elevation_threshold = 5.0
@@ -396,22 +472,22 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
         elevation_provider = create_provider()
         res = req.dem_resolution_m or 30.0
         dem_sample_interval = max(2.0, min(20.0, res * 0.67))
-        dem_elevation_threshold = max(1.0, min(5.0, res * 0.17))
+        dem_elevation_threshold = 1.0
 
     if wp_mode == "photo":
         waypoints, photo_count = _photo_waypoints(segments, req.altitude, inverse, photo_spacing_m)
     elif wp_mode == "vertex":
-        waypoints = _vertex_waypoints(segments, req.altitude, inverse)
+        waypoints = _vertex_waypoints(segments, req.altitude, inverse, exterior)
         photo_count = sum(max(1, int(s.length / photo_spacing_m)) for s in segments)
     else:  # terrain
-        waypoints, _, terrain_elevations = _terrain_waypoints(
+        waypoints, ref_ground, terrain_elevations = _terrain_waypoints(
             segments,
             req.altitude,
             inverse,
             elevation_provider,
             dem_sample_interval,
             dem_elevation_threshold,
-            warnings,
+            warnings, home, exterior, stats,
         )
         photo_count = sum(max(1, int(s.length / photo_spacing_m)) for s in segments)
 
@@ -442,7 +518,7 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
     survey = plan_survey(
         req=req, camera=camera, speed=recommended_speed_ms, footprint=fh_ci,
         line_spacing=line_spacing_m, waypoints=waypoints, mission_type="LINEAR_CORRIDOR",
-        lengths=(s.length for s in segments), photo_spacing=photo_spacing_m,
+        lengths=capture_lengths, photo_spacing=photo_spacing_m,
         photo_count=photo_count, waypoint_mode=wp_mode,
     )
     recommended_speed_ms = survey.speed
@@ -482,6 +558,14 @@ def compute_corridor(req: CorridorRequest, db_session) -> CorridorResponse:
         speed_limiting_factor=survey.limiting_factor,
         num_lines=num_lines,
         waypoint_mode=wp_mode,
+        corridor_info=dict(home_latitude=req.home_latitude, home_longitude=req.home_longitude,
+                           home_elevation_m=ref_ground if home and wp_mode == "terrain" else None,
+                           exterior=exterior, transitions=len(segments)-1,
+                           interior_start=interior, repeated_m=round(repeated, 1),
+                           access_m=round(math.dist(transformer.transform(*home[::-1]), segments[0].coords[0]), 1)
+                           if home else None,
+                           lateral_overlap=round(100*(1-line_spacing_m/fw), 1) if num_lines > 1 else None,
+                           **stats),
         corridor_length_m=round(corridor_length, 2),
         corridor_area_m2=round(corridor_area, 2),
         geometry=CorridorGeometry(

@@ -228,6 +228,12 @@ export interface GridResult {
   sweep_deg?: number;
   num_lines?: number;
   waypoint_mode?: 'photo' | 'vertex' | 'terrain';
+  corridor_info?: {
+    interior_start: boolean; repeated_m: number; access_m?: number | null;
+    exterior: boolean; transitions: number; lateral_overlap?: number | null;
+    home_latitude?: number | null; home_longitude?: number | null;
+    home_elevation_m?: number | null; samples?: number; error?: number;
+  };
   corridor_length_m?: number;
   corridor_area_m2?: number;
   geometry?: CorridorGeometry;

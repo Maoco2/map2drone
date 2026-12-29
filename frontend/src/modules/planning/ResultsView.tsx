@@ -186,6 +186,18 @@ export default function ResultsView() {
       {isCorridor && (
         <section className="space-y-1">
           <h4 className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>Corredor</h4>
+          {r.corridor_info && <>
+            <Metric label="Pasadas" value={String(r.num_lines)} />
+            {r.corridor_info.access_m != null && <>
+              <Metric label="Inicio WP 1" value={r.corridor_info.interior_start ? 'Interior' : 'Extremo'} />
+              <Metric label="Home a WP 1" value={fmt(r.corridor_info.access_m, 1, ' m')} />
+              <Metric label="Recorrido repetido" value={fmt(r.corridor_info.repeated_m, 1, ' m')} />
+            </>}
+            <Metric label="Cambios de pasada" value={String(r.corridor_info.transitions)} />
+            {r.corridor_info.lateral_overlap != null && <Metric label="Traslape lateral nominal" value={fmt(r.corridor_info.lateral_overlap, 1, ' %')} />}
+            {r.corridor_info.error != null && <Metric label="Error de interpolación DEM" value={fmt(r.corridor_info.error, 2, ' m')} />}
+            {r.corridor_info.exterior && <p>Extremos prolongados · Solo vista web. Revisa el espacio exterior. B2 pendiente.</p>}
+          </>}
           <Metric label="Longitud" value={fmt(r.corridor_length_m, 1, ' m')} />
           <Metric label="Área" value={fmt(r.corridor_area_m2, 0, ' m²')} />
         </section>

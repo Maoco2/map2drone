@@ -54,6 +54,8 @@ def plan_survey(
     cfg = getattr(req, "turn_radius", None) or {}
     auto = bool(intervals and cfg and cfg.get("mode", "AUTO") == "AUTO")
     continuous = mission_type == "AREA_GRID" and cfg.get("fly_continuous") is True
+    if mission_type == "LINEAR_CORRIDOR" and cfg:
+        cfg = dict(cfg, line_spacing_m=line_spacing)
     factor = "Cámara y aeronave" if intervals else None
 
     def turns_at(v):

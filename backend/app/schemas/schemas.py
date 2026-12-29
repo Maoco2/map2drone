@@ -260,6 +260,7 @@ class TurnRadiusResponse(BaseModel):
 
 
 class CorridorRequest(BaseModel):
+    exterior_turns: bool = False
     centerline: dict
     width_left: float = Field(..., gt=0, le=10000)
     width_right: float = Field(..., gt=0, le=10000)
@@ -288,6 +289,7 @@ class CorridorGeometry(BaseModel):
 
 
 class CorridorResponse(BaseModel):
+    corridor_info: Optional[dict] = None
     speed_limiting_factor: Optional[str] = None
     waypoints: list[WaypointSchema]
     total_distance: float

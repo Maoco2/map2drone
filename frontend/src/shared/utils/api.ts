@@ -157,6 +157,7 @@ export const api = {
     }) => fetchJson<GridResult>('/planning/grid', { method: 'POST', body: JSON.stringify(data) }),
     corridor: (data: {
       centerline: GeoJSON.LineString;
+      exterior_turns?: boolean;
       width_left: number;
       width_right: number;
       altitude: number;
