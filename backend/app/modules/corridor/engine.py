@@ -322,6 +322,14 @@ def _terrain_waypoints(
     if len(values) != len(query) or not all(math.isfinite(v) for v in values):
         raise ValueError("Perfil DEM incompleto para el corredor.")
     elevations = values[:len(samples)]
+    if home and elevation_provider and all(v == 0 for v in values):
+        # Retry an empty DEM tile with wider bounds. Discard the two padding samples.
+        lats, lons = zip(*query)
+        bounds = [(min(lats)-0.003, min(lons)-0.003), (max(lats)+0.003, max(lons)+0.003)]
+        retry = elevation_provider.get_elevations(query + bounds)
+        if len(retry) == len(query)+2 and all(math.isfinite(v) for v in retry[:-2]):
+            values = retry[:-2]
+            elevations = values[:-1]
     if home and (max(elevations) <= 0 or values[-1] == 0):
         raise ValueError("No se pudo verificar la elevación del corredor o del Home.")
     if not elevations or max(elevations) <= 0:

@@ -339,3 +339,18 @@ def test_single_pass_home_middle_and_both_ends():
     assert abs(points[1]["longitude"]+76.52) < 1e-6
     assert abs(points[-1]["longitude"]+76.50) < 1e-6
     assert 880 < data["corridor_info"]["repeated_m"] < 900
+
+
+def test_empty_dem_retries_without_moving_home():
+    from unittest.mock import Mock
+
+    from app.modules.corridor.engine import _terrain_waypoints
+
+    provider = Mock()
+    provider.get_elevations.side_effect = [[0]*4, [102, 103, 104, 100, 900, 950]]
+    points, reference, heights = _terrain_waypoints(
+        [LineString([(0, 0), (20, 0)])], 100, Transformer.from_crs(4326, 4326),
+        provider, 10, 1, home=(0, 10),
+    )
+    assert heights == [102, 103, 104] and reference == 100
+    assert [p.altitude for p in points] == [102, 104]
