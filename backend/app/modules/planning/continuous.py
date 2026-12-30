@@ -35,6 +35,55 @@ def orient_from_home(lines, lat, lon):
 NATIVE_GUARD_M = 19.0
 
 
+def start_native_grid(lines, lat, lon, home_x, photo_spacing):
+    """Visit all rows, with at most one intervening row per exterior link."""
+    geod = Geod(ellps="WGS84")
+    n = len(lines)
+    choices = []
+    for i, row in enumerate(lines):
+        a, b = row["entry_x_rot"], row["exit_x_rot"]
+        for side in ("entry", "exit"):
+            d = geod.inv(lon, lat, row[side + "_lng"], row[side + "_lat"])[2]
+            choices.append((d, i, row[side + "_x_rot"], None))
+        # An even sweep can close at the projection without repeating any strip.
+        if n % 2 == 0 and min(a, b) + NATIVE_GUARD_M + 2 <= home_x <= max(a, b) - NATIVE_GUARD_M - 2:
+            t = (home_x - a) / (b - a)
+            anchor = {"x_rot": home_x}
+            for key in ("lng", "lat"):
+                v = row["entry_" + key]
+                anchor[key] = v + t * (row["exit_" + key] - v)
+            d = geod.inv(lon, lat, anchor["lng"], anchor["lat"])[2]
+            choices.append((d, i, home_x, anchor))
+
+    _, first, x, anchor = min(choices)
+    if anchor:
+        cycle = list(range(0, n, 2)) + list(range(1, n, 2))[::-1]
+        k = cycle.index(first)
+        order = cycle[k:] + cycle[:k + 1]
+    else:
+        # Fold the shorter side back, then finish with adjacent rows.
+        step = -1 if first < n / 2 else 1
+        near = list(range(first, -1 if step < 0 else n, step))
+        order = near[::2] + near[1::2][::-1] + list(range(first - step, n if step < 0 else -1, -step))
+    forward = x == min(lines[first]["entry_x_rot"], lines[first]["exit_x_rot"])
+    route = []
+    for j, i in enumerate(order):
+        row = lines[i].copy()
+        if (row["entry_x_rot"] < row["exit_x_rot"]) != forward:
+            for key in ("x_rot", "lng", "lat"):
+                a, b = "entry_" + key, "exit_" + key
+                row[a], row[b] = row[b], row[a]
+            row["heading"] = (row["heading"] + 180) % 360
+        if anchor and i == first:
+            for key, value in anchor.items():
+                row[("entry_" if j == 0 else "exit_") + key] = value
+            row["seg_len"] = abs(row["entry_x_rot"] - row["exit_x_rot"])
+            row["num_photos"] = int(row["seg_len"] / photo_spacing)
+        route.append(row)
+        forward = not forward
+    lines[:] = route
+
+
 def native_offsets(length, incoming, outgoing, step):
     """Split the DEM grid at mandatory collinear controls, sampling each anchor once."""
     anchors = [0.0]

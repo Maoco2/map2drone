@@ -90,6 +90,15 @@ def choose_grid(req, polygon, prepare, provider):
         raise ValueError(failures[-1] if failures else "No hay una orientación válida.")
     # Prefer one KMZ. Within 2% of the fastest eligible route, save points and vertical travel.
     eligible = [v for v in valid if v[1] <= 200] or valid
+    if not cross and req.home_latitude is not None and (req.turn_radius or {}).get("fly_native"):
+        geod = Geod(ellps="WGS84")
+        for item in eligible:
+            result = item[4]
+            wp = result.waypoints[0]
+            distance = geod.inv(req.home_longitude, req.home_latitude, wp.longitude, wp.latitude)[2]
+            result.turn_radius_result["fly_route"]["start_distance_m"] = round(distance, 1)
+        nearest = min(v[4].turn_radius_result["fly_route"]["start_distance_m"] for v in eligible)
+        eligible = [v for v in eligible if v[4].turn_radius_result["fly_route"]["start_distance_m"] == nearest]
     fastest = min(v[0] for v in eligible)
     def preference(v):
         if cross:

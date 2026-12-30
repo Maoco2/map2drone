@@ -292,7 +292,7 @@ export default function FlightLinesLayer() {
     return geoJSON.features.filter((f) => f.properties?.type === 'waypoint');
   }, [geoJSON]);
 
-  const closesAtStart = result?.corridor_info?.interior_start &&
+  const closesAtStart =
     waypointFeatures.length > 1 && JSON.stringify(waypointFeatures[0].geometry) ===
       JSON.stringify(waypointFeatures[waypointFeatures.length - 1].geometry);
   const selectedWp =

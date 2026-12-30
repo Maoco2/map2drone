@@ -95,6 +95,7 @@ export default function ResultsView() {
             </>}
             <p>Tramo naranja de transición. Comprueba su trayectoria y alturas en DJI Fly en tierra.</p>
           </div>}
+          {fly.start_distance_m != null && <Metric label="Home a WP 1" value={fmt(fly.start_distance_m, 1, ' m')} />}
           {fly.auto && <>
             <Metric label="Orientaciones válidas" value={String(fly.auto.compared)} />
             {fly.auto.home_distance_m != null && (
@@ -108,7 +109,7 @@ export default function ResultsView() {
             <Metric label="Muestras del terreno" value={String(fly.sampled_points)} />
             <Metric label="Error máx. de interpolación DEM" value={fmt(fly.max_interpolation_error_m, 2, ' m')} />
           </>}
-          {fly.profile === 'lito-native-v1' && <p>Giros nativos · Solo prueba en tierra. Distancia y tiempo según segmentos rectos. Curva real pendiente de verificar.</p>}
+          {fly.profile === 'lito-native-v1' && <p>Distancia y tiempo estimados sobre segmentos rectos.</p>}
           {fly.guard_distance_m != null && <Metric label="Controles en las pasadas" value={`${fly.line_guards} a ${fly.guard_distance_m} m`} />}
           {fly.turn_controls != null && <Metric label="Puntos auxiliares de giro" value={String(fly.turn_controls)} />}
           <p className="text-[11px] opacity-80">Tiempo solo en ruta. No incluye reserva, aproximación ni regreso.</p>
@@ -202,7 +203,6 @@ export default function ResultsView() {
               <Metric label="Controles nuevos" value={String(r.corridor_info.controls_added)} />
               <Metric label="Refuerzos de altura" value={String(r.corridor_info.terrain_added)} />
             </>}
-            {r.corridor_info.exterior && <p>Extremos prolongados. Revisa las curvas en DJI Fly con B2. Solo prueba en tierra.</p>}
           </>}
           <Metric label="Longitud" value={fmt(r.corridor_length_m, 1, ' m')} />
           <Metric label="Área" value={fmt(r.corridor_area_m2, 0, ' m²')} />

@@ -14,7 +14,7 @@ from app.core.photogrammetry.capture_interval import (
     compute_minimum_plausible_agl,
 )
 from app.models.schemas import Drone
-from app.modules.planning.continuous import orient_from_home, prepare_path
+from app.modules.planning.continuous import orient_from_home, prepare_path, start_native_grid
 from app.modules.planning.core.camera import get_camera_required
 from app.modules.planning.core.metrics import calculate_mission_metrics
 from app.modules.planning.core.photo_points import annotate_photo_points, photo_points_to_dicts
@@ -546,6 +546,10 @@ def _grid_at_angle(
             raise ValueError("Pasadas insuficientes o incompletas.")
         line_spacing_m = segments_a[1]["y_rot"] - segments_a[0]["y_rot"]
         orient_from_home(segments_a, req.home_latitude, req.home_longitude)
+        if angle_b is None and req.home_latitude is not None and req.turn_radius.get("fly_native") is True:
+            home = _lnglat_to_meters([[req.home_longitude, req.home_latitude]], center_lat, center_lon)
+            start_native_grid(segments_a, req.home_latitude, req.home_longitude,
+                              _rotate_points(home, -angle_a)[0][0], photo_spacing_m)
     all_segments = list(segments_a)
     total_lines = lines_a
 
