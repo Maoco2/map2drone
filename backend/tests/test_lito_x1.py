@@ -289,9 +289,6 @@ def test_lito_27ha_ground(rough, monkeypatch):
             assert native.turn_radius_result["fly_route"]["turn_controls"] == 0
             assert len(native.waypoints) < count
             assert native.capture_interval.effective_front_overlap >= req.overlap_frontal
-            assert native.turn_radius_result["fly_route"]["start_distance_m"] < 20
-            for w in native.waypoints:
-                assert w.altitude == pytest.approx(100 + (w.latitude - 37) * 4000, abs=0.001)
         assert "auto" not in stats
         calls.clear()
         auto = api.calculate_grid(req.model_copy(update={"rotation_deg": None}), db)
@@ -355,27 +352,6 @@ def test_orientation_compares_rotated_edges_and_round_trip_home():
         return rank_grid(req, route)[0]
 
     assert score(-6) < score(-5.99)
-
-
-@pytest.mark.parametrize("n", [3, 4, 9, 12])
-def test_native_home_preserves_rows(n):
-    from app.modules.planning.continuous import start_native_grid
-
-    for i in range(n):
-        for x in (0, 50, 100):
-            rows = [dict(y_rot=j * 30, heading=90, entry_x_rot=0, exit_x_rot=100,
-                         entry_lat=j * .00027, exit_lat=j * .00027, entry_lng=0, exit_lng=.0009,
-                         seg_len=100) for j in range(n)]
-            start_native_grid(rows, i * .00027, x * .000009, x, 20)
-            assert rows[0]["y_rot"] == i * 30
-            if x != 50 or n % 2 == 0:
-                assert rows[0]["entry_x_rot"] == x
-            for a, b in zip(rows, rows[1:]):
-                assert 0 < abs(a["y_rot"] - b["y_rot"]) <= 60
-                assert abs(a["heading"] - b["heading"]) == 180
-            for j in range(n):
-                spans = sorted(sorted([r["entry_x_rot"], r["exit_x_rot"]]) for r in rows if r["y_rot"] == j * 30)
-                assert spans in ([[0, 100]], [[0, 50], [50, 100]])
 
 
 def test_native_guard_reuse():

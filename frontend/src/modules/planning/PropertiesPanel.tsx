@@ -394,7 +394,7 @@ export default function PropertiesPanel({ onClose }: PropertiesPanelProps) {
         ? 'WP 1 se ubica sobre la pasada más cercana al Home, incluso a mitad del corredor.'
         : gridType === 'cross' && gridRotationDeg == null
         ? 'AUTO compara el acceso desde Home, el enlace y el regreso. El inicio puede variar.'
-        : 'Con giros nativos, la rejilla simple busca el inicio más cercano a Home entre las pasadas disponibles.'}</p>
+        : 'La primera pasada empieza por el extremo más cercano a Home.'}</p>
       {altitudeMode === 'ground' && <p>Para Suelo, marca el despegue real. Si cambia, regenera el plan. El modelo de terreno puede omitir obstáculos.</p>}
     </div>
   );

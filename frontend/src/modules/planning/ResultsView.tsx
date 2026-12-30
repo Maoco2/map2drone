@@ -95,7 +95,6 @@ export default function ResultsView() {
             </>}
             <p>Tramo naranja de transición. Comprueba su trayectoria y alturas en DJI Fly en tierra.</p>
           </div>}
-          {fly.start_distance_m != null && <Metric label="Home a WP 1" value={fmt(fly.start_distance_m, 1, ' m')} />}
           {fly.auto && <>
             <Metric label="Orientaciones válidas" value={String(fly.auto.compared)} />
             {fly.auto.home_distance_m != null && (
